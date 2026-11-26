@@ -152,3 +152,37 @@ describe('Weitere Einstellungen (FE-42)', () => {
     expect(mischeEinstellungen(kaputt as never)).toMatchObject({ kiStufen: ['A'], kiFormate: ['text'], kiSprache: 'Leichte Sprache', schriftgroesse: 'normal' })
   })
 })
+
+describe('Meldung, wenn das Konto nicht erreichbar ist (FE-39)', () => {
+  function backendMitPut(putStatus: number) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init?: RequestInit) => {
+        if (String(input).startsWith('/api/einstellungen') && init?.method === 'PUT') return antwort({ error: 'db_unavailable' }, putStatus)
+        if (String(input).startsWith('/api/einstellungen')) return antwort({ einstellungen: null })
+        return antwort({ anzahl: 0, lernziele: [] })
+      }),
+    )
+  }
+
+  it('warnt, wenn die Einstellungen nur auf diesem Gerät gespeichert wurden', async () => {
+    backendMitPut(503)
+    einstellungenOeffnen()
+    fireEvent.click(screen.getByRole('switch', { name: 'Dunkelmodus' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Einstellungen speichern' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nur auf diesem Gerät gespeichert – das Konto ist gerade nicht erreichbar.')
+    expect(screen.queryByText('✓ Gespeichert')).not.toBeInTheDocument()
+    // still applied and stored locally
+    expect(loadSettings().darkMode).toBe(true)
+  })
+
+  it('zeigt keine Warnung, wenn das Konto erreichbar ist', async () => {
+    backendMitPut(200)
+    einstellungenOeffnen()
+    fireEvent.click(screen.getByRole('button', { name: 'Einstellungen speichern' }))
+    expect(screen.getByText('✓ Gespeichert')).toBeInTheDocument()
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/einstellungen'), expect.objectContaining({ method: 'PUT' })))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})

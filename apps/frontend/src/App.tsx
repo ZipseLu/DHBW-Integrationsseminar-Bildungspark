@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { KEIN_KI_STAND, VerlassenDialog, hatUngesichertes, type KiStand } from '@/components/VerlassenDialog'
 import { NAV_ITEMS } from '@/data/constants'
 import { CURRENT_USER, STAFF_USERS } from '@/data/users'
+import { Fehlergrenze } from '@/components/Fehlergrenze'
 import { Fussleiste } from '@/layout/Fussleiste'
 import { Header } from '@/layout/Header'
 import { Sidebar } from '@/layout/Sidebar'
@@ -108,11 +109,12 @@ export default function App() {
     }
   }, [user.email])
 
-  function handleSaveSettings(next: AppSettings) {
+  /** Returns whether the settings also reached the account (FE-39: the page warns otherwise) */
+  function handleSaveSettings(next: AppSettings): Promise<boolean> {
     setSettings(next)
     saveSettings(next) // lokaler Cache: Theme steht sofort, auch ohne Backend
     settingsGeaendert.current = true
-    void saveEinstellungen(user.email, next)
+    return saveEinstellungen(user.email, next)
   }
 
   const title = NAV_ITEMS.find((item) => item.id === activeNav)?.title ?? ''
@@ -133,31 +135,34 @@ export default function App() {
         <Header title={title} onCreate={() => navigate('ki-erstellung')} />
 
         <main id="inhalt" tabIndex={-1} className="flex-1 p-8 overflow-auto focus:outline-none" data-page={activeNav}>
-          {activeNav === 'dashboard' && <DashboardPage participants={teilnehmende.participants} onNavigate={navigate} lernstandAktiv={teilnehmende.quelle.art === 'backend'} />}
-          {activeNav === 'lehrplaene' && <LehrplaenePage onCreateWorksheet={createFromLehrplan} user={user} />}
-          {activeNav === 'arbeitsblaetter' && (
-            <ArbeitsblaetterPage
-              user={user}
-              onKiAnpassen={createFromLehrplan}
-              favoriteIds={favoriteIds}
-              onFavoriteIdsChange={setFavoriteIds}
-            />
-          )}
-          {activeNav === 'ki-erstellung' && (
-            <KiErstellungPage
-              key={kiVorauswahl ? `${kiVorauswahl.berufsfeld}-${kiVorauswahl.titel ?? ''}-${kiVorauswahl.vorlage?.name ?? ''}-${kiVorauswahl.stufe ?? ''}-${kiVorauswahl.format ?? ''}` : 'neu'}
-              vorauswahl={kiVorauswahl}
-              onStand={meldeKiStand}
-              vorgaben={{ stufen: settings.kiStufen, formate: settings.kiFormate, sprache: settings.kiSprache }}
-            />
-          )}
-          {activeNav === 'teilnehmer' && (
-            <TeilnehmendePage teilnehmende={teilnehmende} defaultBerufsbild={settings.defaultBerufsbild} onErstellen={createFromLehrplan} />
-          )}
-          {activeNav === 'benutzerverwaltung' && user.role === 'admin' && (
-            <BenutzerverwaltungPage currentUser={user} users={staffUsers} onChange={setStaffUsers} />
-          )}
-          {activeNav === 'einstellungen' && <EinstellungenPage currentUser={user} settings={settings} onSave={handleSaveSettings} />}
+          {/* FE-40: an error in one page shows a message instead of a white screen; the key restarts it per page */}
+          <Fehlergrenze key={activeNav} onUebersicht={() => navigate('dashboard')}>
+            {activeNav === 'dashboard' && <DashboardPage participants={teilnehmende.participants} onNavigate={navigate} lernstandAktiv={teilnehmende.quelle.art === 'backend'} />}
+            {activeNav === 'lehrplaene' && <LehrplaenePage onCreateWorksheet={createFromLehrplan} user={user} />}
+            {activeNav === 'arbeitsblaetter' && (
+              <ArbeitsblaetterPage
+                user={user}
+                onKiAnpassen={createFromLehrplan}
+                favoriteIds={favoriteIds}
+                onFavoriteIdsChange={setFavoriteIds}
+              />
+            )}
+            {activeNav === 'ki-erstellung' && (
+              <KiErstellungPage
+                key={kiVorauswahl ? `${kiVorauswahl.berufsfeld}-${kiVorauswahl.titel ?? ''}-${kiVorauswahl.vorlage?.name ?? ''}-${kiVorauswahl.stufe ?? ''}-${kiVorauswahl.format ?? ''}` : 'neu'}
+                vorauswahl={kiVorauswahl}
+                onStand={meldeKiStand}
+                vorgaben={{ stufen: settings.kiStufen, formate: settings.kiFormate, sprache: settings.kiSprache }}
+              />
+            )}
+            {activeNav === 'teilnehmer' && (
+              <TeilnehmendePage teilnehmende={teilnehmende} defaultBerufsbild={settings.defaultBerufsbild} onErstellen={createFromLehrplan} />
+            )}
+            {activeNav === 'benutzerverwaltung' && user.role === 'admin' && (
+              <BenutzerverwaltungPage currentUser={user} users={staffUsers} onChange={setStaffUsers} />
+            )}
+            {activeNav === 'einstellungen' && <EinstellungenPage currentUser={user} settings={settings} onSave={handleSaveSettings} />}
+          </Fehlergrenze>
           <Fussleiste />
         </main>
       </div>

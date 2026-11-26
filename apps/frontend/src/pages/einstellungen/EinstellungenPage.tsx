@@ -10,7 +10,8 @@ import type { AppSettings, Schriftgroesse, StaffUser } from '@/types'
 type Props = {
   currentUser: StaffUser
   settings: AppSettings
-  onSave: (settings: AppSettings) => void
+  /** FE-39: may report whether the settings also reached the account (false = only on this device) */
+  onSave: (settings: AppSettings) => void | Promise<boolean>
 }
 
 type BoolKey = { [K in keyof AppSettings]: AppSettings[K] extends boolean ? K : never }[keyof AppSettings]
@@ -24,6 +25,8 @@ type BoolKey = { [K in keyof AppSettings]: AppSettings[K] extends boolean ? K : 
 export function EinstellungenPage({ currentUser, settings, onSave }: Props) {
   const [draft, setDraft] = useState<AppSettings>(settings)
   const [saved, setSaved] = useState<string | null>(null)
+  // FE-39: saving in the account failed, the settings only apply on this device
+  const [nurLokal, setNurLokal] = useState(false)
   // FE-42: "Auf Standard zurücksetzen" asks once before it overwrites everything
   const [zuruecksetzenFragen, setZuruecksetzenFragen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -43,17 +46,22 @@ export function EinstellungenPage({ currentUser, settings, onSave }: Props) {
     timer.current = setTimeout(() => setSaved(null), 2500)
   }
 
+  async function speichere(werte: AppSettings, meldung: string) {
+    setNurLokal(false)
+    melde(meldung)
+    const imKonto = await onSave(werte)
+    if (imKonto === false) setNurLokal(true)
+  }
+
   function handleSave(event: FormEvent) {
     event.preventDefault()
-    onSave(draft)
-    melde('✓ Gespeichert')
+    void speichere(draft, '✓ Gespeichert')
   }
 
   function zuruecksetzen() {
     setDraft(DEFAULT_SETTINGS)
-    onSave(DEFAULT_SETTINGS)
     setZuruecksetzenFragen(false)
-    melde('✓ Auf Standard zurückgesetzt')
+    void speichere(DEFAULT_SETTINGS, '✓ Auf Standard zurückgesetzt')
   }
 
   return (
@@ -142,21 +150,26 @@ export function EinstellungenPage({ currentUser, settings, onSave }: Props) {
       <div className="flex items-center gap-3">
         <button
           type="submit"
-          className="px-5 py-2.5 rounded font-medium text-sm hover:opacity-90 transition-opacity"
+          className="px-5 py-2.5 rounded font-medium text-sm hover:opacity-90 transition-opacity whitespace-nowrap flex-shrink-0"
           style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
         >
           Einstellungen speichern
         </button>
-        {saved && (
+        {saved && !nurLokal && (
           <span className="text-sm" style={{ color: 'var(--success)' }} role="status">
             {saved}
+          </span>
+        )}
+        {nurLokal && (
+          <span className="text-sm px-3 py-1.5 rounded" style={{ backgroundColor: '#FFF8E6', color: '#7A4B00', border: '1px solid #F5D9A0' }} role="alert">
+            Nur auf diesem Gerät gespeichert – das Konto ist gerade nicht erreichbar. Beim nächsten Speichern wird es erneut versucht.
           </span>
         )}
         {!zuruecksetzenFragen && (
           <button
             type="button"
             onClick={() => setZuruecksetzenFragen(true)}
-            className="ml-auto px-4 py-2.5 rounded text-sm"
+            className="ml-auto px-4 py-2.5 rounded text-sm whitespace-nowrap flex-shrink-0"
             style={{ border: '1px solid var(--border)', color: 'var(--foreground)' }}
           >
             Auf Standard zurücksetzen

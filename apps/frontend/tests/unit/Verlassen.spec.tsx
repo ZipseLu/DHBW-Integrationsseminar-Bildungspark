@@ -52,7 +52,7 @@ async function eineVarianteErstellen() {
 describe('Warnung vor Verlust nicht gespeicherter Varianten (FE-27)', () => {
   it('fragt vor dem Seitenwechsel und bleibt auf Wunsch auf der Seite', async () => {
     await eineVarianteErstellen()
-    navigate('Dashboard')
+    navigate('Übersicht')
 
     const dialog = screen.getByRole('dialog', { name: 'Nicht gespeicherte Varianten' })
     expect(dialog).toHaveTextContent('1 Variante ist noch nicht gespeichert.')
@@ -65,13 +65,13 @@ describe('Warnung vor Verlust nicht gespeicherter Varianten (FE-27)', () => {
 
   it('wechselt nach „Trotzdem wechseln“ die Seite', async () => {
     await eineVarianteErstellen()
-    navigate('Dashboard')
+    navigate('Übersicht')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Trotzdem wechseln' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeInTheDocument()
 
     // Back on the KI page there is nothing left to lose, so no question
     navigate('KI-Erstellung')
-    navigate('Dashboard')
+    navigate('Übersicht')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -80,7 +80,7 @@ describe('Warnung vor Verlust nicht gespeicherter Varianten (FE-27)', () => {
     fireEvent.click(within(bereich).getByRole('button', { name: '💾 Alle zur Bibliothek hinzufügen' }))
     await within(bereich).findByText('✓ Alle in der Bibliothek')
 
-    navigate('Dashboard')
+    navigate('Übersicht')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeInTheDocument()
   })
