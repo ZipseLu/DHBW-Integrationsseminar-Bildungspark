@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LevelBadge } from '@/components/LevelBadge'
 import { SuccessNote } from '@/components/Widgets'
+import { PassendeArbeitsblaetter } from '@/components/PassendeArbeitsblaetter'
 import { CloseButton, SlideOver } from '@/components/SlideOver'
 import { LEVELS, LEVEL_STYLES } from '@/data/constants'
 import { fetchLehrplaene, type LernzielInput } from '@/lib/api'
@@ -307,8 +308,10 @@ function LehrplanPreview({
         <CloseButton onClick={onClose} />
       </div>
 
-      <div className="flex-1 overflow-auto p-6">
-        <div className="rounded-lg px-6 py-7 min-h-full flex flex-col gap-6" style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--border)', color: '#1F1F1F' }}>
+      <div className="flex-1 overflow-auto p-6 flex flex-col gap-5">
+        {/* FE-19: one request per module, not one per learning objective */}
+        <PassendeArbeitsblaetter berufsfeld={doc.berufsfeld} ausbildungsbaustein={doc.ausbildungsbaustein} />
+        <div className="rounded-lg px-6 py-7 flex flex-col gap-6" style={{ backgroundColor: '#FFFFFF', border: '1px solid var(--border)', color: '#1F1F1F' }}>
           {doc.lernziele.map((ziel, index) => (
             <section key={`${index}-${ziel.titel}`} aria-label={`Lernziel ${index + 1}`}>
               <div className="flex items-start justify-between gap-3 mb-2">

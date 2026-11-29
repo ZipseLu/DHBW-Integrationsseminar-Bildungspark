@@ -24,6 +24,7 @@ import { toggleKeepOne, variantenLabel } from '@/lib/selection'
 import type { Format, Level, Sprache } from '@/types'
 import { GeneratedWorksheetCard, type SpeicherZustand } from './GeneratedWorksheetCard'
 import { WebSearchSection, type WebVorlage } from './WebSearchSection'
+import { PassendeArbeitsblaetter } from '@/components/PassendeArbeitsblaetter'
 import { WorksheetEditor } from '../arbeitsblaetter/WorksheetEditor'
 import type { KiStand } from '@/components/VerlassenDialog'
 
@@ -298,6 +299,17 @@ export function KiErstellungPage({ vorauswahl = null, onStand, vorgaben }: KiErs
               Je detaillierter die Beschreibung, desto passgenauer das Ergebnis. Beides geht als Zusatzwunsch in den Prompt.
             </div>
           </div>
+
+          {/* FE-19: worksheets that already exist for this module – before generating a new one */}
+          {lernziel && (
+            <PassendeArbeitsblaetter
+              berufsfeld={lernziel.berufsfeld}
+              ausbildungsbaustein={lernziel.ausbildungsbaustein}
+              lernziel={lernziel.titel}
+              stufen={levels}
+              beschreibung={`Zum Baustein „${lernziel.ausbildungsbaustein}“ – gleiches Lernziel und gewählte Stufen zuerst`}
+            />
+          )}
 
           <WebSearchSection
             thema={thema}
