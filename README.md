@@ -253,6 +253,20 @@ Details: **[docs/lehrplaene-datenbank.md](docs/lehrplaene-datenbank.md)**.
 
 ---
 
+## Produktivbetrieb (Server des Bildungsparks)
+
+Für den Server gibt es eine eigene Ergänzung `docker-compose.prod.yml` und die Vorlage
+`.env.produktion.example` (OPS-10): Backend im Produktionsmodus, Frontend als nginx-Build,
+Datenbank und Backend nicht von außen erreichbar, Pflicht-Passwörter ohne Standardwert.
+
+```bash
+cp .env.produktion.example .env      # Werte eintragen
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+Erstes Admin-Konto, Lehrpläne, Backups und Updates: **[docs/produktivbetrieb.md](docs/produktivbetrieb.md)**.
+`npm run db:seed` und die Testkonten oben sind nur für Entwicklung und Demo.
+
 ## Ports und Profile
 
 | Port | Dienst | Profil | Startbefehl |

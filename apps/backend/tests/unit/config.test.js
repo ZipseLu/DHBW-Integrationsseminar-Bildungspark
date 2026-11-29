@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { config, describeConfig } from '../../src/config.js'
+import { config, describeConfig, pruefeProduktionsKonfiguration } from '../../src/config.js'
 
 describe('config', () => {
   it('liefert einen numerischen Port', () => {
@@ -33,5 +33,19 @@ describe('describeConfig()', () => {
 
   it('meldet, ob ein KI-Provider konfiguriert ist', () => {
     expect(typeof describeConfig().aiConfigured).toBe('boolean')
+  })
+})
+
+describe('pruefeProduktionsKonfiguration() (OPS-10)', () => {
+  it('lehnt in Produktion fehlende und bekannte Entwicklungs-Passwörter ab', () => {
+    for (const dbPassword of ['', 'bildungspark-dev', 'root-dev', '<eigenes-passwort>']) {
+      expect(() => pruefeProduktionsKonfiguration({ env: 'production', dbPassword }), dbPassword).toThrow(/DB_PASSWORD/)
+    }
+  })
+
+  it('lässt eigene Passwörter in Produktion und alles in der Entwicklung zu', () => {
+    expect(() => pruefeProduktionsKonfiguration({ env: 'production', dbPassword: 'ein-eigenes-langes-Passwort-2026' })).not.toThrow()
+    expect(() => pruefeProduktionsKonfiguration({ env: 'development', dbPassword: 'bildungspark-dev' })).not.toThrow()
+    expect(() => pruefeProduktionsKonfiguration({ env: 'test', dbPassword: '' })).not.toThrow()
   })
 })
