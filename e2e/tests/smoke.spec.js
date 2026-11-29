@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { anmelden, authHeader } from './anmeldung.js'
 
 /**
  * Smoke-Test: beweist, dass die komplette Kette steht.
@@ -12,18 +13,30 @@ import { test, expect } from '@playwright/test'
 const apiURL = process.env.PLAYWRIGHT_API_URL ?? 'http://localhost:3000'
 
 test.describe('Infrastruktur-Smoke-Test', () => {
-  test('Frontend laedt und startet auf dem Dashboard', async ({ page }) => {
+  test('Frontend zeigt ohne Anmeldung die Login-Maske (FE-08)', async ({ page }) => {
     await page.goto('/')
 
     await expect(page).toHaveTitle(/Arbeitsblattverwaltung/)
+    await expect(page.getByRole('form', { name: 'Anmeldung' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0)
+  })
+
+  test('nach der Anmeldung startet das Frontend auf der Übersicht', async ({ page }) => {
+    await anmelden(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht')
+  })
+
+  test('die API verlangt eine Anmeldung (BE-06)', async ({ request }) => {
+    const response = await request.get(`${apiURL}/api/arbeitsblaetter`)
+    expect(response.status()).toBe(401)
+    expect((await response.json()).code).toBe('anmeldung_erforderlich')
   })
 
   test('Seite Arbeitsblaetter laedt die Liste aus dem Backend', async ({ page }) => {
     // FE-01: Die Liste kommt aus GET /api/arbeitsblaetter. Die CI-Datenbank ist leer
     // (kein Seed), deshalb wird nicht die Anzahl geprueft, sondern dass die Daten
     // vom Backend kommen und die Seite nicht auf Beispieldaten zurueckfaellt.
-    await page.goto('/')
+    await anmelden(page)
     const antwort = page.waitForResponse((r) => r.url().includes('/api/arbeitsblaetter') && r.request().method() === 'GET')
     await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: /Arbeitsblätter/ }).click()
 
@@ -53,7 +66,7 @@ test.describe('Infrastruktur-Smoke-Test', () => {
   })
 
   test('Backend meldet den KI-Provider', async ({ request }) => {
-    const response = await request.get(`${apiURL}/api/ai/status`)
+    const response = await request.get(`${apiURL}/api/ai/status`, { headers: await authHeader(request, apiURL) })
 
     expect(response.ok()).toBeTruthy()
     const body = await response.json()
@@ -61,7 +74,7 @@ test.describe('Infrastruktur-Smoke-Test', () => {
   })
 
   test('unbekannte Routen ergeben 404 mit Fehlerformat', async ({ request }) => {
-    const response = await request.get(`${apiURL}/api/gibt-es-nicht`)
+    const response = await request.get(`${apiURL}/api/gibt-es-nicht`, { headers: await authHeader(request, apiURL) })
 
     expect(response.status()).toBe(404)
     expect((await response.json()).error).toBe('not_found')

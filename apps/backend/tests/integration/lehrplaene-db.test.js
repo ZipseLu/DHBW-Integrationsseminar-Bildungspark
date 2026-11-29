@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest'
-import request from 'supertest'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp } from '../../src/app.js'
+import { api } from '../helpers/auth.js'
 import { closePool, query } from '../../src/db.js'
 import { runMigrations } from '../../src/db/migrate.js'
 import { count, deleteAll, ersetzeAlle, fuegeLehrplanHinzu, LehrplanDatenError, listLernziele, quelleVorhanden, stand } from '../../src/lehrplan/repository.js'
@@ -101,7 +101,7 @@ describe.skipIf(!hasDb)('Lehrpläne in der Datenbank (MySQL)', () => {
 
   it('GET /api/lehrplaene liest aus der Datenbank', async () => {
     await ersetzeAlle(LERNZIELE)
-    const response = await request(app).get('/api/lehrplaene')
+    const response = await api(app).get('/api/lehrplaene')
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({ herkunft: 'datenbank', anzahl: 3 })
     expect(response.body.lernziele[2]).toEqual(LERNZIELE[2])
@@ -180,7 +180,7 @@ describe.skipIf(!hasDb)('Lehrpläne in der Datenbank (MySQL)', () => {
 
     it('POST /api/lehrplaene speichert die Datei, GET liefert die neuen Lernziele', async () => {
       await ersetzeAlle(LERNZIELE)
-      const response = await request(app)
+      const response = await api(app)
         .post('/api/lehrplaene?berufsfeld=Garten-%20und%20Landschaftsbau')
         .set('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
         .set('X-Dateiname', encodeURIComponent(GALA))
@@ -188,7 +188,7 @@ describe.skipIf(!hasDb)('Lehrpläne in der Datenbank (MySQL)', () => {
       expect(response.status).toBe(201)
       expect(response.body).toMatchObject({ anzahl: 1, ersetzt: false })
 
-      const liste = await request(app).get('/api/lehrplaene')
+      const liste = await api(app).get('/api/lehrplaene')
       expect(liste.body.herkunft).toBe('datenbank')
       expect(liste.body.lernziele.map((l) => l.berufsfeld)).toContain('Garten- und Landschaftsbau')
     })

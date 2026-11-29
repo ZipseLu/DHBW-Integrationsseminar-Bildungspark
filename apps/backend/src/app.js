@@ -20,7 +20,7 @@ import { createBenutzerRouter } from './routes/benutzer.js'
 import { createAuthRouter } from './routes/auth.js'
 import { createEinstellungenRouter } from './routes/einstellungen.js'
 import { createZuordnungenRouter } from './routes/zuordnungen.js'
-import { authentifiziere } from './auth/anmeldung.js'
+import { authentifiziere, erfordereAnmeldung } from './auth/anmeldung.js'
 import { createUploadsRouter } from './routes/uploads.js'
 import { webSearchRouter } from './routes/web-search.js'
 import { createRequestLogger } from './http/request-logger.js'
@@ -55,9 +55,10 @@ export function createApp() {
   // Login (BE-01) – vor der Token-Prüfung, damit die Anmeldung auch mit einem abgelaufenen
   // Token im Browser klappt; GET /api/auth/me prüft das Token selbst.
   app.use('/api/auth', createAuthRouter())
-  // Ab hier: ein gültiges Bearer-Token setzt req.benutzer, ein ungültiges gibt 401.
-  // Ohne Token geht es (noch) weiter – Pflicht wird die Anmeldung mit BE-06.
-  app.use(authentifiziere)
+  // BE-06: from here on every route requires a valid Bearer token – without a token or
+  // with an invalid one the answer is 401. A valid token sets req.benutzer = { id, rolle, name };
+  // the routers check roles themselves (src/auth/rollen.js).
+  app.use(authentifiziere, erfordereAnmeldung)
 
   // Spezifischere Route zuerst, damit /api/ai/arbeitsblatt nicht im aiRouter landet
   app.use('/api/ai/arbeitsblatt', arbeitsblattRouter)
@@ -70,9 +71,9 @@ export function createApp() {
   app.use('/api/teilnehmende', createZuordnungenRouter())
   // Teilnehmende mit Lernweg (MySQL, BE-02) – ohne DB ebenfalls 503
   app.use('/api/teilnehmende', createTeilnehmendeRouter())
-  // Staff accounts (table users, BE-03) – admins only as soon as a token is sent (BE-01)
+  // Staff accounts (table users, BE-03) – admins only
   app.use('/api/benutzer', createBenutzerRouter())
-  // Per-account UI settings (FE-20) – token user wins, otherwise ?konto=<email> in the prototype
+  // Per-account UI settings (FE-20) – always those of the logged-in account
   app.use('/api/einstellungen', createEinstellungenRouter())
   // Uploaded worksheets (table uploads) – raw file body up to 20 MB, parsed inside the router
   app.use('/api/uploads', createUploadsRouter())

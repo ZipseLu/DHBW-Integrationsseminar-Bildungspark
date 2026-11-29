@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import request from 'supertest'
 import { Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun } from 'docx'
 import { createApp } from '../../src/app.js'
+import { api } from '../helpers/auth.js'
 import { bestimmeDateityp, DateitypError, endungVon, istText, typAusInhalt } from '../../src/uploads/dateityp.js'
 import { toApi } from '../../src/uploads/repository.js'
 import { dateinameAusHeader, ListQuerySchema, PatchSchema, TextUploadSchema, UploadQuerySchema } from '../../src/uploads/schema.js'
@@ -142,42 +142,42 @@ describe('Upload-Routen: Prüfungen vor der Datenbank', () => {
   const app = createApp()
 
   it('lehnt Dateien ohne Dateinamen ab', async () => {
-    const response = await request(app).post('/api/uploads').set('Content-Type', 'application/pdf').send(PDF)
+    const response = await api(app).post('/api/uploads').set('Content-Type', 'application/pdf').send(PDF)
     expect(response.status).toBe(400)
     expect(response.body.code).toBe('dateiname_fehlt')
   })
 
   it('lehnt leere Dateien ab', async () => {
-    const response = await request(app).post('/api/uploads').set('X-Dateiname', 'leer.pdf').set('Content-Type', 'application/pdf').send(Buffer.alloc(0))
+    const response = await api(app).post('/api/uploads').set('X-Dateiname', 'leer.pdf').set('Content-Type', 'application/pdf').send(Buffer.alloc(0))
     expect(response.status).toBe(400)
     expect(response.body.code).toBe('datei_leer')
   })
 
   it('lehnt nicht erlaubte und umbenannte Dateien mit 415 ab', async () => {
-    const exe = await request(app).post('/api/uploads').set('X-Dateiname', 'virus.exe').set('Content-Type', 'application/octet-stream').send(Buffer.from('MZ....'))
+    const exe = await api(app).post('/api/uploads').set('X-Dateiname', 'virus.exe').set('Content-Type', 'application/octet-stream').send(Buffer.from('MZ....'))
     expect(exe.status).toBe(415)
     expect(exe.body.code).toBe('dateityp_nicht_erlaubt')
 
-    const falsch = await request(app).post('/api/uploads').set('X-Dateiname', 'bild.png').set('Content-Type', 'image/png').send(PDF)
+    const falsch = await api(app).post('/api/uploads').set('X-Dateiname', 'bild.png').set('Content-Type', 'image/png').send(PDF)
     expect(falsch.status).toBe(415)
     expect(falsch.body.code).toBe('inhalt_passt_nicht')
   })
 
   it('lehnt Dateien über 20 MB mit 413 ab', async () => {
     const gross = Buffer.alloc(20 * 1024 * 1024 + 1, 0x20)
-    const response = await request(app).post('/api/uploads').set('X-Dateiname', 'gross.txt').set('Content-Type', 'text/plain').send(gross)
+    const response = await api(app).post('/api/uploads').set('X-Dateiname', 'gross.txt').set('Content-Type', 'text/plain').send(gross)
     expect(response.status).toBe(413)
     expect(response.body.code).toBe('datei_zu_gross')
   })
 
   it('prüft eingefügten Text und unbekannte Felder', async () => {
-    const leer = await request(app).post('/api/uploads').send({ text: '' })
+    const leer = await api(app).post('/api/uploads').send({ text: '' })
     expect(leer.status).toBe(400)
-    expect((await request(app).post('/api/uploads').send({ text: 'x', name: 'Max' })).status).toBe(400)
+    expect((await api(app).post('/api/uploads').send({ text: 'x', name: 'Max' })).status).toBe(400)
   })
 
   it('antwortet für ungültige IDs mit 404', async () => {
-    expect((await request(app).get('/api/uploads/keine-uuid')).status).toBe(404)
-    expect((await request(app).get('/api/uploads/keine-uuid/datei')).body.code).toBe('upload_unbekannt')
+    expect((await api(app).get('/api/uploads/keine-uuid')).status).toBe(404)
+    expect((await api(app).get('/api/uploads/keine-uuid/datei')).body.code).toBe('upload_unbekannt')
   })
 })

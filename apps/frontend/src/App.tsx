@@ -21,14 +21,20 @@ import type { AppSettings, NavItem, StaffUser } from '@/types'
 /**
  * Prototyp-Frontend der Arbeitsblattverwaltung.
  *
- * Alle Seiten des Figma-Mockups sind vorhanden. Die KI-Erstellung spricht mit
- * dem Backend, alle anderen Seiten arbeiten mit lokalen Beispieldaten.
- * Es gibt noch keine Anmeldung.
+ * Alle Seiten des Figma-Mockups sind vorhanden und sprechen mit dem Backend.
+ * Die Anmeldung (FE-08) liegt davor in src/Anmeldung.tsx: Sie rendert die App erst,
+ * wenn jemand angemeldet ist, und übergibt das Konto als `user`.
  *
  * Seitenuebergreifende Daten (Teilnehmende, Mitarbeiterkonten, Einstellungen) liegen hier, damit sie beim Seitenwechsel erhalten bleiben.
  */
-export default function App() {
-  const user = CURRENT_USER
+type Props = {
+  /** Logged-in account (FE-08). Without it (tests, isolated rendering) the placeholder account is shown */
+  user?: StaffUser
+  /** "Abmelden" in the sidebar */
+  onLogout?: () => void
+}
+
+export default function App({ user = CURRENT_USER, onLogout }: Props) {
   // The app always starts on the dashboard (landing page after login)
   const [activeNav, setActiveNav] = useState<NavItem>('dashboard')
   const [favoriteIds, setFavoriteIds] = useState<number[]>([])
@@ -53,7 +59,8 @@ export default function App() {
 
   // FE-27: unsaved variants of the KI-Erstellung; leaving the page asks first
   const [kiStand, setKiStand] = useState<KiStand>(KEIN_KI_STAND)
-  const [wartendesZiel, setWartendesZiel] = useState<NavItem | null>(null)
+  // Page or logout that waits for the answer of the "leave page?" dialog
+  const [wartendesZiel, setWartendesZiel] = useState<NavItem | 'abmelden' | null>(null)
   const meldeKiStand = useCallback((stand: KiStand) => setKiStand(stand), [])
 
   function wechsle(item: NavItem) {
@@ -69,6 +76,16 @@ export default function App() {
       return
     }
     wechsle(item)
+  }
+
+  // FE-08: logging out discards unsaved variants too, so it asks first like leaving the page
+  function abmelden() {
+    if (!onLogout) return
+    if (activeNav === 'ki-erstellung' && hatUngesichertes(kiStand)) {
+      setWartendesZiel('abmelden')
+      return
+    }
+    onLogout()
   }
 
   // Closing or reloading the tab: the browser shows its own warning
@@ -91,10 +108,9 @@ export default function App() {
     applyTheme(settings)
   }, [settings])
 
-  // FE-20: beim Start (später: beim Anmelden) die Einstellungen des Kontos aus dem
-  // Backend laden – so gelten sie auf jedem Gerät. Ohne Backend bleibt der lokale Stand.
-  // Sobald FE-08 eine Login-Maske liefert, genügt es, hier auf die E-Mail des
-  // angemeldeten Kontos zu reagieren; das Token schickt apiFetch bereits mit.
+  // FE-20: after the login, load the settings of the account from the backend – so they
+  // apply on every device. Without a backend the local values stay. The backend takes the
+  // account from the token (BE-06); the email only keys the effect to the logged-in person.
   useEffect(() => {
     let aktiv = true
     void fetchEinstellungen(user.email).then((fern) => {
@@ -127,7 +143,7 @@ export default function App() {
       <a href="#inhalt" className="sprunglink">
         Zum Inhalt springen
       </a>
-      <Sidebar user={user} active={activeNav} onNavigate={navigate} compact={settings.sidebarCompact} />
+      <Sidebar user={user} active={activeNav} onNavigate={navigate} compact={settings.sidebarCompact} onLogout={onLogout ? abmelden : undefined} />
 
       <div ref={inhaltRef} className="flex-1 flex flex-col min-w-0 h-screen" data-testid="inhalt-spalte">
         <Header title={title} onCreate={() => navigate('ki-erstellung')} />
@@ -149,6 +165,7 @@ export default function App() {
               vorauswahl={kiVorauswahl}
               onStand={meldeKiStand}
               vorgaben={{ stufen: settings.kiStufen, formate: settings.kiFormate, sprache: settings.kiSprache }}
+              benutzerName={user.name}
             />
           )}
           {activeNav === 'teilnehmer' && (
@@ -169,7 +186,8 @@ export default function App() {
             const ziel = wartendesZiel
             setWartendesZiel(null)
             setKiStand(KEIN_KI_STAND)
-            wechsle(ziel)
+            if (ziel === 'abmelden') onLogout?.()
+            else wechsle(ziel)
           }}
         />
       )}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BERUFSBILDER } from '@/data/constants'
-import { deleteUpload, downloadUploadDatei, fetchUpload, fetchUploads, uploadDateiUrl, type Upload } from '@/lib/api'
+import { deleteUpload, downloadUploadDatei, fetchUpload, fetchUploads, zeigeUploadDatei, type Upload } from '@/lib/api'
 import type { KiVorauswahl } from '@/lib/lehrplaene'
 import { formatGroesse, themaAusDateiname } from '@/lib/vorlage'
 import { uploadFehlertext } from './UploadSection'
@@ -50,12 +50,10 @@ export function UploadListe({ reloadKey, onKiAnpassen }: Props) {
 
   async function oeffnen(upload: Upload) {
     setMeldung(null)
-    if (ANZEIGBAR.includes(upload.dateityp)) {
-      window.open(uploadDateiUrl(upload.id, { anzeigen: true }), '_blank', 'noopener')
-      return
-    }
     try {
-      await downloadUploadDatei(upload)
+      // BE-06: PDFs and images are fetched with the login token and then shown in a new tab
+      if (ANZEIGBAR.includes(upload.dateityp)) await zeigeUploadDatei(upload)
+      else await downloadUploadDatei(upload)
     } catch (error) {
       setMeldung({ id: upload.id, text: uploadFehlertext(error) })
     }

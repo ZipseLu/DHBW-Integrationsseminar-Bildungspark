@@ -1,9 +1,8 @@
 import type { StaffRole, StaffUser } from '@/types'
 
 /**
- * Der Prototyp hat keine Anmeldung. Angezeigt wird immer dieser Benutzer,
- * damit alle Menuepunkte (auch die Benutzerverwaltung fuer Admins) sichtbar sind.
- * Die echte Anmeldung kommt spaeter ueber das Backend.
+ * Platzhalter-Konto, wenn die App ohne Anmeldung gerendert wird (Tests).
+ * In der laufenden Anwendung kommt das Konto seit FE-08 aus der Anmeldung (src/Anmeldung.tsx).
  *
  * Name und Adresse sind Platzhalter aus dem Projektteam (reservierte
  * .example-Domain), keine echten Konten des Bildungsparks.

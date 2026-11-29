@@ -184,6 +184,32 @@ describe('Anmeldung in der App (ohne Datenbank)', () => {
     expect(response.status).toBe(401)
   })
 
+  it('BE-06: ohne Token antworten alle API-Routen außer Health und Login mit 401', async () => {
+    for (const [methode, pfad] of [
+      ['get', '/api/arbeitsblaetter'],
+      ['post', '/api/arbeitsblaetter'],
+      ['get', '/api/teilnehmende'],
+      ['delete', '/api/teilnehmende/IW3-4421'],
+      ['get', '/api/lehrplaene'],
+      ['get', '/api/uploads'],
+      ['get', '/api/einstellungen'],
+      ['get', '/api/ai/status'],
+      ['post', '/api/ai/arbeitsblatt'],
+      ['get', '/api/web-search?q=test'],
+    ]) {
+      const response = await request(app)[methode](pfad)
+      expect(response.status, `${methode.toUpperCase()} ${pfad}`).toBe(401)
+      expect(response.body.code).toBe('anmeldung_erforderlich')
+      expect(response.headers['www-authenticate']).toBe('Bearer')
+    }
+    expect((await request(app).get('/api/health')).status).not.toBe(401)
+  })
+
+  it('BE-06: mit gültigem Token geht es weiter zur Route', async () => {
+    const response = await request(app).get('/api/ai/status').set('Authorization', `Bearer ${tokenFuer('assistent')}`)
+    expect(response.status).toBe(200)
+  })
+
   it('GET /api/auth/me ohne Token: 401', async () => {
     const response = await request(app).get('/api/auth/me')
     expect(response.status).toBe(401)

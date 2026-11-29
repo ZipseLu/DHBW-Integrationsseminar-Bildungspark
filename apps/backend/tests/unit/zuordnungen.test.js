@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import request from 'supertest'
 import { createApp } from '../../src/app.js'
+import { api } from '../helpers/auth.js'
 import { berechneLernstand } from '../../src/zuordnungen/lernstand.js'
 import { toApi } from '../../src/zuordnungen/repository.js'
 import { CreateSchema, ListQuerySchema, PatchSchema } from '../../src/zuordnungen/schema.js'
@@ -181,17 +181,17 @@ describe('Routen: Prüfungen vor der Datenbank', () => {
   const app = createApp()
 
   it('ungültige Kennung oder Zuordnungs-ID -> 404 ohne Datenbank', async () => {
-    expect((await request(app).get('/api/teilnehmende/Max-Mustermann/lernstand')).status).toBe(404)
-    expect((await request(app).get('/api/teilnehmende/kein%20name/zuordnungen')).body.code).toBe('teilnehmer_unbekannt')
-    const response = await request(app).patch('/api/teilnehmende/IW3-4421/zuordnungen/keine-uuid').send({ status: 'erledigt' })
+    expect((await api(app).get('/api/teilnehmende/Max-Mustermann/lernstand')).status).toBe(404)
+    expect((await api(app).get('/api/teilnehmende/kein%20name/zuordnungen')).body.code).toBe('teilnehmer_unbekannt')
+    const response = await api(app).patch('/api/teilnehmende/IW3-4421/zuordnungen/keine-uuid').send({ status: 'erledigt' })
     expect(response.status).toBe(404)
     expect(response.body.code).toBe('zuordnung_unbekannt')
   })
 
   it('prüft Eingaben vor der Datenbank (400 vor 503)', async () => {
-    expect((await request(app).post('/api/teilnehmende/IW3-4421/zuordnungen').send({ arbeitsblattId: 'x' })).status).toBe(400)
-    expect((await request(app).post('/api/teilnehmende/IW3-4421/zuordnungen').send({ arbeitsblattId: BLATT_ID, zugeordnetVon: 'x' })).status).toBe(400)
-    expect((await request(app).patch(`/api/teilnehmende/IW3-4421/zuordnungen/${BLATT_ID}`).send({ status: 'fertig' })).status).toBe(400)
-    expect((await request(app).get('/api/teilnehmende/IW3-4421/zuordnungen?status=alle')).status).toBe(400)
+    expect((await api(app).post('/api/teilnehmende/IW3-4421/zuordnungen').send({ arbeitsblattId: 'x' })).status).toBe(400)
+    expect((await api(app).post('/api/teilnehmende/IW3-4421/zuordnungen').send({ arbeitsblattId: BLATT_ID, zugeordnetVon: 'x' })).status).toBe(400)
+    expect((await api(app).patch(`/api/teilnehmende/IW3-4421/zuordnungen/${BLATT_ID}`).send({ status: 'fertig' })).status).toBe(400)
+    expect((await api(app).get('/api/teilnehmende/IW3-4421/zuordnungen?status=alle')).status).toBe(400)
   })
 })

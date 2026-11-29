@@ -168,6 +168,10 @@ jobs:
           docker compose logs --no-color --tail=100
           exit 1
 
+      # BE-06/FE-08: the app needs a login – sample accounts with the known demo password
+      - name: Testkonten anlegen
+        run: docker compose exec -T -e SEED_PASSWORT=bildungspark-demo backend npm run db:seed
+
       - name: E2E-Tests
         run: npx playwright test
 

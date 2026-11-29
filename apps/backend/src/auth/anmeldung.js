@@ -6,16 +6,15 @@
  *                         req.benutzer = { id, rolle, name }
  *                       – the contract that erfordereRolle (src/auth/rollen.js) and
  *                       the user administration (BE-03) expect. An invalid or expired
- *                       token is rejected with 401. Requests WITHOUT a token pass
- *                       unchanged, so the frontend keeps working until it sends the
- *                       token (FE-08); BE-06 then makes the login mandatory.
+ *                       token is rejected with 401. Requests without a token pass on
+ *                       to erfordereAnmeldung.
  *                       Headers with another scheme (e.g. "Basic …" from an nginx
  *                       access protection in front of the API) count as "no token" –
  *                       the browser would otherwise send Basic on every request and
  *                       every API call would end with 401. Only a broken Bearer
  *                       header is rejected.
- *   erfordereAnmeldung  401 without a valid login (GET /api/auth/me now, the write
- *                       endpoints with BE-06).
+ *   erfordereAnmeldung  401 without a valid login. Since BE-06 it runs in front of every
+ *                       API route except /api/health and /api/auth/login (app.js).
  */
 import { pruefeToken, TokenError } from './token.js'
 
@@ -31,8 +30,8 @@ export function authentifiziere(req, res, next) {
 
   const [schema, token, ...rest] = header.trim().split(/\s+/)
   // Another scheme (e.g. "Basic …") is treated like no token: a proxy in front of the
-  // API may add it, while the real bearer token comes later with FE-08. Only a broken
-  // Bearer header is rejected – otherwise every request would fail with 401.
+  // API may add it. erfordereAnmeldung then answers 401; only a broken Bearer header
+  // is rejected here.
   if (!/^bearer$/i.test(schema)) return next()
   if (!token || rest.length > 0) {
     return nichtAngemeldet(res, 'token_ungueltig', 'Erwartet wird der Header „Authorization: Bearer <Token>“')
