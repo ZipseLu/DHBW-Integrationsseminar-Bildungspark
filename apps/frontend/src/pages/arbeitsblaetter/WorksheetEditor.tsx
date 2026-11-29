@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { fetchArbeitsblatt, updateArbeitsblatt, type Arbeitsblatt, type GespeichertesArbeitsblattMitInhalt } from '@/lib/api'
-import { LIMITS, bereinige, istGeaendert, pruefeEntwurf } from '@/lib/arbeitsblattBearbeiten'
+import { LIMITS, bereinige, istGeaendert, pruefeEntwurf, zumBearbeiten, zuWenigeAufgaben } from '@/lib/arbeitsblattBearbeiten'
 import { fehlertext } from '@/lib/gespeicherteArbeitsblaetter'
+import { OptionenEditor } from './OptionenEditor'
 
 type Props = {
   backendId: string
@@ -31,12 +32,17 @@ export function WorksheetEditor({ backendId, autor, onSaved, onDirtyChange }: Pr
   const [fehler, setFehler] = useState<string[]>([])
   const [speichern, setSpeichern] = useState<'bereit' | 'laeuft' | 'gespeichert'>('bereit')
   const [ladeVersuch, setLadeVersuch] = useState(0)
+  // Task whose removal waits for confirmation
+  const [entfernenFrage, setEntfernenFrage] = useState<number | null>(null)
+  // Too few tasks for the level: the first save asks, the second one saves
+  const [wenigBestaetigt, setWenigBestaetigt] = useState(false)
+  const [wenigFrage, setWenigFrage] = useState(false)
 
   useEffect(() => {
     let aktiv = true
     setZustand({ art: 'laden' })
     fetchArbeitsblatt(backendId)
-      .then((blatt) => aktiv && setZustand({ art: 'bereit', original: blatt.inhalt, entwurf: blatt.inhalt, version: blatt.version }))
+      .then((blatt) => aktiv && setZustand({ art: 'bereit', original: zumBearbeiten(blatt.inhalt), entwurf: zumBearbeiten(blatt.inhalt), version: blatt.version }))
       .catch((error: unknown) => aktiv && setZustand({ art: 'fehler', text: fehlertext(error) }))
     return () => {
       aktiv = false
@@ -68,8 +74,14 @@ export function WorksheetEditor({ backendId, autor, onSaved, onDirtyChange }: Pr
   }
 
   const { entwurf } = zustand
+  // Only when tasks were removed in this editor: sheets that were short from the start are not nagged about
+  const wenigHinweis = entwurf.aufgaben.length < zustand.original.aufgaben.length ? zuWenigeAufgaben(entwurf) : null
   const aendere = (teil: Partial<Arbeitsblatt>) => {
     setSpeichern('bereit')
+    if (teil.aufgaben && teil.aufgaben.length !== entwurf.aufgaben.length) {
+      setWenigBestaetigt(false)
+      setWenigFrage(false)
+    }
     setZustand({ ...zustand, entwurf: { ...entwurf, ...teil } })
   }
 
@@ -78,6 +90,12 @@ export function WorksheetEditor({ backendId, autor, onSaved, onDirtyChange }: Pr
     const probleme = pruefeEntwurf(zustand.entwurf, notiz)
     setFehler(probleme)
     if (probleme.length > 0) return
+    if (wenigHinweis && !wenigBestaetigt) {
+      setWenigFrage(true)
+      setWenigBestaetigt(true)
+      return
+    }
+    setWenigFrage(false)
     setSpeichern('laeuft')
     try {
       const blatt = await updateArbeitsblatt(backendId, {
@@ -85,7 +103,7 @@ export function WorksheetEditor({ backendId, autor, onSaved, onDirtyChange }: Pr
         autor,
         ...(notiz.trim() ? { notiz: notiz.trim() } : {}),
       })
-      setZustand({ art: 'bereit', original: blatt.inhalt, entwurf: blatt.inhalt, version: blatt.version })
+      setZustand({ art: 'bereit', original: zumBearbeiten(blatt.inhalt), entwurf: zumBearbeiten(blatt.inhalt), version: blatt.version })
       setNotiz('')
       setSpeichern('gespeichert')
       onSaved(blatt)
@@ -116,22 +134,48 @@ export function WorksheetEditor({ backendId, autor, onSaved, onDirtyChange }: Pr
         <legend className={labelKlasse} style={{ color: 'var(--muted-foreground)' }}>
           Aufgaben
         </legend>
+        {wenigHinweis && (
+          <p className="text-xs rounded px-3 py-2" style={{ backgroundColor: '#FFF4D6', color: '#6B4E00' }}>
+            {wenigHinweis}
+          </p>
+        )}
         {entwurf.aufgaben.map((aufgabe, i) => (
           <div key={i} className="rounded-lg p-3 flex flex-col gap-2" style={{ border: '1px solid var(--border)' }}>
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold">
                 Aufgabe {i + 1} <span className="font-normal" style={{ color: 'var(--muted-foreground)' }}>· {aufgabe.typ}</span>
               </span>
-              <button
-                type="button"
-                disabled={entwurf.aufgaben.length <= 1}
-                onClick={() => aendere({ aufgaben: entwurf.aufgaben.filter((_, j) => j !== i) })}
-                className="text-xs px-2 py-1 rounded disabled:cursor-not-allowed"
-                style={{ border: '1px solid var(--border)', color: entwurf.aufgaben.length <= 1 ? 'var(--muted-foreground)' : 'var(--foreground)' }}
-                aria-label={`Aufgabe ${i + 1} entfernen`}
-              >
-                Entfernen
-              </button>
+              {entfernenFrage === i ? (
+                <span className="flex items-center gap-2 text-xs" role="group" aria-label={`Aufgabe ${i + 1} entfernen?`}>
+                  <span>Aufgabe {i + 1} entfernen?</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEntfernenFrage(null)
+                      aendere({ aufgaben: entwurf.aufgaben.filter((_, j) => j !== i) })
+                    }}
+                    className="px-2 py-1 rounded font-medium"
+                    style={{ backgroundColor: 'var(--danger)', color: '#FFFFFF' }}
+                  >
+                    Ja, entfernen
+                  </button>
+                  <button type="button" onClick={() => setEntfernenFrage(null)} className="px-2 py-1 rounded" style={{ border: '1px solid var(--border)', color: 'var(--foreground)' }}>
+                    Abbrechen
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={entwurf.aufgaben.length <= 1}
+                  onClick={() => setEntfernenFrage(i)}
+                  className="text-xs px-2 py-1 rounded disabled:cursor-not-allowed"
+                  style={{ border: '1px solid var(--border)', color: entwurf.aufgaben.length <= 1 ? 'var(--muted-foreground)' : 'var(--foreground)' }}
+                  aria-label={`Aufgabe ${i + 1} entfernen`}
+                  title={entwurf.aufgaben.length <= 1 ? 'Ein Arbeitsblatt braucht mindestens eine Aufgabe.' : undefined}
+                >
+                  Entfernen
+                </button>
+              )}
             </div>
             <label className="sr-only" htmlFor={`edit-anweisung-${i}`}>
               Anweisung Aufgabe {i + 1}
@@ -145,13 +189,12 @@ export function WorksheetEditor({ backendId, autor, onSaved, onDirtyChange }: Pr
               className="w-full px-3 py-2 rounded text-sm"
               style={feldStil}
             />
-            {aufgabe.optionen && aufgabe.optionen.length > 0 && (
-              <ul className="text-xs list-disc pl-5" style={{ color: 'var(--muted-foreground)' }} aria-label={`Auswahl Aufgabe ${i + 1}`}>
-                {aufgabe.optionen.map((o, k) => (
-                  <li key={k}>{o}</li>
-                ))}
-              </ul>
-            )}
+            {/* FE-26: answer options, order steps and matching pairs can be edited */}
+            <OptionenEditor
+              aufgabe={aufgabe}
+              nr={i + 1}
+              onChange={(optionen) => aendere({ aufgaben: entwurf.aufgaben.map((a, j) => (j === i ? { ...a, optionen } : a)) })}
+            />
             <label className="text-xs" htmlFor={`edit-loesung-${i}`} style={{ color: 'var(--muted-foreground)' }}>
               Lösung für die Anleitung (optional)
             </label>
@@ -212,6 +255,11 @@ export function WorksheetEditor({ backendId, autor, onSaved, onDirtyChange }: Pr
           className="w-full px-3 py-1.5 rounded text-sm"
           style={feldStil}
         />
+        {wenigFrage && fehler.length === 0 && wenigHinweis && (
+          <p role="alert" className="text-xs rounded px-3 py-2" style={{ backgroundColor: '#FFF4D6', color: '#6B4E00' }}>
+            {wenigHinweis} Trotzdem speichern? Dann noch einmal auf „Änderungen speichern“ klicken.
+          </p>
+        )}
         {fehler.length > 0 && (
           <ul role="alert" className="text-xs rounded px-3 py-2 list-disc pl-6" style={{ backgroundColor: '#FAD9C8', color: '#7A2E00' }}>
             {fehler.map((f) => (
