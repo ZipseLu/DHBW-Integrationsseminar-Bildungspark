@@ -6,7 +6,7 @@ import { useLernstand } from '@/lib/lernstand'
 import type { TeilnehmendeState } from '@/lib/teilnehmende'
 import type { Lernstand } from '@/lib/api'
 import type { KiVorauswahl } from '@/lib/lehrplaene'
-import type { Participant } from '@/types'
+import type { Participant, StaffUser } from '@/types'
 import { AssignWorksheetModal } from './AssignWorksheetModal'
 import { ZuordnenModal } from './ZuordnenModal'
 import { ParticipantCard } from './ParticipantCard'
@@ -18,6 +18,8 @@ type Props = {
   defaultBerufsbild: string
   /** FE-33: opens the KI-Erstellung when no worksheet fits the person yet */
   onErstellen?: (vorauswahl: KiVorauswahl) => void
+  /** BE-16: assistants cannot delete profiles (the backend answers 403) */
+  user?: Pick<StaffUser, 'role'>
 }
 
 /** IDs of all worksheets already assigned to a person (open and done) */
@@ -28,7 +30,8 @@ function zugeordneteIds(l: Lernstand | undefined): Set<string> {
 /** Dialogzustand: geschlossen, neue Person oder Bearbeiten */
 type EditState = { mode: 'closed' } | { mode: 'new' } | { mode: 'edit'; participant: Participant }
 
-export function TeilnehmendePage({ teilnehmende, defaultBerufsbild, onErstellen }: Props) {
+export function TeilnehmendePage({ teilnehmende, defaultBerufsbild, onErstellen, user }: Props) {
+  const darfLoeschen = !user || user.role === 'admin' || user.role === 'dozent'
   const { participants, quelle } = teilnehmende
   // FE-11: learning progress only for profiles from the backend
   const lernstand = useLernstand(quelle.art === 'backend')
@@ -154,7 +157,7 @@ export function TeilnehmendePage({ teilnehmende, defaultBerufsbild, onErstellen 
             setAssignFor(p)
           }}
           onEdit={() => setEdit({ mode: 'edit', participant: p })}
-          onDelete={() => void handleDelete(p.id)}
+          onDelete={darfLoeschen ? () => void handleDelete(p.id) : undefined}
           onAbschliessen={async (index, erledigt) => {
             const station = p.berufsbilder[index]
             const meldung = await teilnehmende.speichern(p.id, schliesseStationAb(p, index, todayIso(), erledigt))

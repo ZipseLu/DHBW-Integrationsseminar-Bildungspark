@@ -241,7 +241,7 @@ export async function create(input) {
  * Ändert Inhalt, Status und/oder Favorit.
  *  - neuer `worksheet`            -> neue Version mit Aktion 'bearbeitet' (oder 'KI-angepasst')
  *  - neuer `status`               -> neue Version mit Aktion 'freigegeben' | 'archiviert' | 'bearbeitet'
- *  - nur `favorit`                -> keine neue Version (reine Markierung)
+ *  - nur `favorit`                -> keine neue Version, Datum und Bearbeiter bleiben (reine Markierung)
  *
  * Lesen und Schreiben laufen in EINER Transaktion mit Zeilensperre (SELECT … FOR UPDATE):
  * zwei gleichzeitige Änderungen am selben Blatt werden nacheinander ausgeführt, die zweite
@@ -278,10 +278,10 @@ export async function update(id, patch) {
       }
 
       if (!aktion) {
-        // Nur Markierung (BE-15): Version, geaendert_von und der Verlauf bleiben, wie sie sind –
-        // auch wenn die Anmeldung einen anderen Namen oder gar keinen liefert. Nur der
-        // Zeitstempel zeigt, dass sich die Markierung geaendert hat.
-        await connection.execute('UPDATE arbeitsblaetter SET favorit = ?, geaendert_am = ? WHERE id = ?', [favorit ? 1 : 0, jetzt, id])
+        // Nur Markierung (BE-15, BE-17): Version, geaendert_von, geaendert_am und der Verlauf
+        // bleiben, wie sie sind – auch wenn die Anmeldung einen anderen Namen oder gar keinen
+        // liefert. „Zuletzt geändert … von …“ beschreibt so immer die letzte echte Änderung.
+        await connection.execute('UPDATE arbeitsblaetter SET favorit = ? WHERE id = ?', [favorit ? 1 : 0, id])
       } else {
         const version = aktuell.version + 1
         const kiMeta = patch.worksheet ? (patch.meta ?? null) : null

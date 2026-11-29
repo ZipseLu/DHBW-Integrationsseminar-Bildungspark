@@ -45,9 +45,9 @@ function backend(liste: Teilnehmer[], weitere: Handler = () => json({}, 500)) {
   return fetchMock
 }
 
-function Seite() {
+function Seite({ rolle }: { rolle?: 'admin' | 'dozent' | 'assistent' }) {
   const teilnehmende = useTeilnehmende(true)
-  return <TeilnehmendePage teilnehmende={teilnehmende} defaultBerufsbild={LAGER} />
+  return <TeilnehmendePage teilnehmende={teilnehmende} defaultBerufsbild={LAGER} user={rolle ? { role: rolle } : undefined} />
 }
 
 const aufrufe = (fetchMock: ReturnType<typeof vi.fn>, method: string) =>
@@ -221,5 +221,20 @@ describe('Teilnehmende (Hilfsfunktionen)', () => {
   it('formuliert Fehlermeldungen für die Lehrkraft', () => {
     expect(speicherFehlertext(new ApiError('x', 404, 'not_found'), 'IW3-1')).toContain('gibt es nicht mehr')
     expect(speicherFehlertext(new Error('kaputt'), 'IW3-1')).toBe('Nicht gespeichert: unbekannter Fehler.')
+  })
+})
+
+describe('Löschen nur für Admins und Dozierende (BE-16)', () => {
+  it.each([
+    ['admin', true],
+    ['dozent', true],
+    ['assistent', false],
+  ] as const)('Rolle %s: Knopf „Löschen“ sichtbar = %s, Bearbeiten immer', async (rolle, sichtbar) => {
+    backend([teilnehmer()])
+    render(<Seite rolle={rolle} />)
+    const card = await screen.findByRole('article', { name: 'Teilnehmer IW3-1000' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Details' }))
+    expect(within(card).queryByRole('button', { name: '✕ Löschen' }) !== null).toBe(sichtbar)
+    expect(within(card).getByRole('button', { name: '✎ Bearbeiten' })).toBeInTheDocument()
   })
 })
