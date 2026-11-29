@@ -107,3 +107,4 @@ manuelles Backup ist trotzdem sinnvoll (`docs/datenbank-backup.md`).
 | Backend startet nicht: `DB_PASSWORD fehlt oder ist das bekannte Entwicklungs-Passwort` | `MYSQL_PASSWORD` ist `bildungspark-dev`, `root-dev` oder noch der Platzhalter `<…>` |
 | Anmeldung im Browser schlägt mit CORS-Fehler fehl | `PUBLIC_FRONTEND_URL` stimmt nicht mit der Adresse im Browser überein |
 | Fußleiste ohne Impressum/Datenschutz | `VITE_…_URL` fehlen – eintragen und mit `--build` neu starten |
+| `container bp-mysql is unhealthy` | Das Volume `mysql_data` wurde früher mit anderen Passwörtern angelegt (z. B. aus der Entwicklung). MySQL übernimmt `MYSQL_ROOT_PASSWORD`/`MYSQL_PASSWORD` nur beim allerersten Start. Auf einem neuen Server tritt das nicht auf; auf einem Entwicklungsrechner zum Ausprobieren einen eigenen Projektnamen verwenden (`docker compose -p bp-prodtest …`), dann bekommt der Test eigene, leere Volumes |
