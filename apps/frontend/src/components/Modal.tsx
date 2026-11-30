@@ -13,11 +13,15 @@ type Props = {
 /** Zentrierter Dialog mit abgedunkeltem Hintergrund. Schliesst mit Esc oder Klick daneben. */
 export function Modal({ title, subtitle, onClose, width = 'max-w-lg', children }: Props) {
   useEffect(() => {
+    // Capture phase + stopPropagation: inside a SlideOver (FE-19 on the page Lehrpläne)
+    // Esc closes only this dialog, not the panel behind it as well
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      onClose()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
 
   return (

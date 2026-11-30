@@ -1,6 +1,6 @@
 # Anmeldung mit JWT und Rollen (BE-01)
 
-Stand: 30.11.2026 · Trello: BE-01, FE-45 · Grundlage für FE-08 (Login-Maske), FE-09 (Benutzerverwaltung), BE-05 (Bearbeiter aus der Anmeldung) und BE-06 (schreibende Endpunkte absichern)
+Stand: 30.11.2026 · Trello: BE-01, BE-06, FE-08, FE-45 · Grundlage für FE-09 (Benutzerverwaltung) und BE-05 (Bearbeiter aus der Anmeldung)
 
 Mitarbeitende melden sich mit E-Mail-Adresse und Passwort an (Konten aus der Benutzerverwaltung, `docs/benutzerverwaltung-api.md`).
 Das Backend antwortet mit einem **Token** (JSON Web Token, kurz JWT). Das Frontend schickt es bei jedem weiteren Aufruf im Header mit:
@@ -50,18 +50,20 @@ Das Konto wird **allein aus dem Token** bestimmt – der Body kann kein anderes 
 
 Ein falsches altes Passwort liefert `401 { "error": "unauthorized", "code": "altes_passwort_falsch", "message": "Das aktuelle Passwort ist falsch." }` – **ohne** `WWW-Authenticate`, ohne das Token zu entwerten und ohne Abmeldung im Frontend. Danach funktioniert nur noch das neue Passwort bei `POST /api/auth/login`; bereits ausgestellte Tokens bleiben bis zu ihrer Ablaufzeit gültig.
 
-## Was die Anmeldung schon bewirkt – und was erst mit BE-06 kommt
+## Pflicht-Anmeldung (BE-06)
 
-| Anfrage | heute (BE-01) | ab BE-06 |
-| --- | --- | --- |
-| ohne Token | wie bisher erlaubt (das Frontend sendet noch keins) | schreibende Endpunkte und KI: `401` |
-| mit gültigem Token | `req.benutzer = { id, rolle, name }` ist gesetzt | unverändert |
-| mit ungültigem oder abgelaufenem Token | `401` bei allen Routen außer `/api/health` und `/api/auth/login` | unverändert |
+| Anfrage | Antwort |
+| --- | --- |
+| ohne Token | `401 anmeldung_erforderlich` bei **allen** Routen außer `/api/health` und `/api/auth/login` – lesend und schreibend |
+| mit gültigem Token | `req.benutzer = { id, rolle, name }` ist gesetzt, die Rollenregeln der Router greifen |
+| mit ungültigem oder abgelaufenem Token | `401` (`token_ungueltig` bzw. `token_abgelaufen`) |
 
-Mit Token greifen sofort die Regeln aus BE-03: `/api/benutzer` nur für die Rolle `admin` (sonst `403 forbidden`),
-das eigene Konto lässt sich nicht löschen (`409 eigenes_konto`).
+Rollenregeln: `/api/benutzer` nur für `admin` (sonst `403 forbidden`), das eigene Konto lässt sich nicht löschen
+(`409 eigenes_konto`); Freigeben, Archivieren und Lehrpläne hinzufügen nur `admin`/`dozent`, endgültig löschen nur `admin`.
+Der Name im Verlauf (`erstelltVon`, `geaendertVon`, `autor`, `zugeordnetVon`, `hochgeladenVon`) kommt immer aus dem Token,
+die Einstellungen (`/api/einstellungen`) gehören immer zum angemeldeten Konto.
 
-**Reihenfolge:** BE-06 erst mergen, wenn FE-08 das Token mitschickt – sonst antwortet das Backend dem Frontend überall mit `401`.
+Das Frontend zeigt ohne gültige Anmeldung die Login-Maske (FE-08, `src/Anmeldung.tsx`).
 
 ## Fehlercodes
 
@@ -76,8 +78,8 @@ Im Frontend landet `error` in `ApiError.code` (Fehlerart) und `code` in `ApiErro
 | 401 | `altes_passwort_falsch` | Beim Ändern des eigenen Passworts (FE-45) stimmt das alte nicht | Meldung im Formular, Sitzung bleibt bestehen |
 | 401 | `token_abgelaufen` | Token älter als `JWT_EXPIRES_IN` | neu anmelden |
 | 401 | `token_ungueltig` | Bearer-Token kaputt oder gefälscht (ein anderes Schema wie `Basic` gilt wie „kein Token“) | neu anmelden |
-| 401 | `konto_unbekannt` | Konto wurde nach der Anmeldung gelöscht (nur `/api/auth/me`) | neu anmelden |
-| 401 | `anmeldung_erforderlich` | kein Token (heute nur `/api/auth/me`) | Login-Maske |
+| 401 | `konto_unbekannt` | Konto wurde nach der Anmeldung gelöscht (`/api/auth/me`, `/api/auth/passwort`) | neu anmelden |
+| 401 | `anmeldung_erforderlich` | kein Token (alle Routen außer `/api/health` und `/api/auth/login`) | Login-Maske |
 | 403 | – (`error: forbidden`) | Rolle reicht nicht (z. B. Dozent auf `/api/benutzer`) | Menüpunkt ausblenden |
 
 Ein `Authorization`-Header mit einem anderen Schema – z. B. `Basic …` von einem vorgeschalteten nginx-Zugangsschutz
@@ -106,19 +108,20 @@ nur ein fehlerhaftes `Bearer`-Token führt zu `401 token_ungueltig`.
 
 `apiFetch` hängt das Token automatisch an **jeden** Aufruf – die bestehenden Funktionen (Arbeitsblätter, KI, Word-Export …) brauchen keine Änderung.
 Ohne Token bleiben die Aufrufe unverändert. Die Option `apiFetch(path, init, { abmeldenBei401: false })` unterdrückt nur für FE-45 das automatische Abmelden bei `401`; alle anderen Aufrufe melden weiterhin ab, wenn das Backend das Token ablehnt.
+Dateien, die in einem neuen Tab geöffnet werden (PDF/Bild eines Uploads), lädt das Frontend deshalb erst mit Token herunter und öffnet sie dann (`zeigeUploadDatei`).
 
-Skizze für FE-08:
+So nutzt FE-08 die Funktionen (`src/Anmeldung.tsx`):
 
 ```ts
 // beim Start der App
-setAbmeldeHandler(() => setUser(null)) // Token abgelaufen -> Login-Maske
-if (getAuthToken()) fetchAktuellesKonto().then(setUser).catch(() => setUser(null))
+setAbmeldeHandler(() => setKonto(null)) // Token abgelaufen -> Login-Maske mit Hinweis
+if (getAuthToken()) fetchAktuellesKonto().then(setKonto).catch(() => setKonto(null))
 
 // Login-Maske
 const { benutzer } = await login(email, passwort) // ApiError 401 -> „E-Mail-Adresse oder Passwort ist falsch“
 
-// Sidedrawer
-logout(); setUser(null)
+// Seitenleiste „Abmelden“
+logout(); setKonto(null)
 ```
 
 Zuordnung `Konto` → `StaffUser`: siehe Tabelle in `docs/benutzerverwaltung-api.md` (`rolle` → `role`, Initialen über `initialsOf`).
@@ -156,12 +159,12 @@ Symptom sonst: `Cannot find package 'jsonwebtoken'`.
 
 ## Bewusste Grenzen (Prototyp)
 
-- **Bis BE-06 ist die API ohne Token offen** – auch `/api/benutzer`: Ohne Token kann jede/r die Kontenliste lesen und Konten anlegen,
-  auch mit Rolle `admin`, und sich damit anmelden. Die Rollenprüfung greift nur, wenn ein Token mitkommt.
-  **BE-06 muss deshalb auch `/api/benutzer` ohne Token mit `401` sperren** (erstes Admin-Konto über `npm run db:seed` oder direkt in der Datenbank),
-  und der Staging-Server (OPS-01) sollte erst danach öffentlich erreichbar sein – oder bis dahin hinter einem Zugangsschutz des Webservers liegen.
-
-- Kein Rate-Limit für Login-Versuche – kommt mit BE-06 (zusammen mit dem Limit für KI-Aufrufe).
+- Das erste Admin-Konto kommt über `npm run db:seed` (Beispielkonten, nur Entwicklung) oder auf dem Server über `npm run admin:anlegen` (OPS-10).
+  Ist das Passwort eines Kontos unbekannt (z. B. Seed von vor OPS-07 mit Zufallspasswort):
+  `NEUES_PASSWORT='…' npm run passwort:setzen -- --email=c.hager@bildungspark.example`
+  (mit Docker: `docker compose exec -e NEUES_PASSWORT='…' backend npm run passwort:setzen -- --email=…`).
+- Kein Rate-Limit für Login-Versuche: Hinter dem nginx des Produktivbetriebs kämen alle Anfragen von derselben Adresse,
+  ein Limit pro IP würde dann alle Mitarbeitenden gemeinsam sperren. Dafür bräuchte es zuerst `trust proxy` – offener Punkt.
 - Token im `sessionStorage`: Ein eingeschleustes Skript (XSS) könnte es lesen. React escaped Ausgaben; für den Prototyp akzeptiert.
 - Kein „Passwort vergessen“ per E-Mail: Wer noch angemeldet ist, ändert das Passwort selbst unter „Einstellungen → Mein Konto“ (`PUT /api/auth/passwort`, FE-45). Admins setzen Passwörter weiterhin in der Benutzerverwaltung zurück (`PATCH /api/benutzer/:id`).
 

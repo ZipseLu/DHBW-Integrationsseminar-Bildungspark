@@ -155,11 +155,21 @@ cd apps/backend && npm run db:seed -- --reset
 docker compose exec backend npm run db:seed -- --reset
 ```
 
-Anmelden derzeit über `POST /api/auth/login` mit E-Mail und Startpasswort
-(eine Login-Maske im Frontend ist noch offen) – Beispiel siehe
+Seit BE-06/FE-08 startet die Anwendung mit der **Login-Maske** – ohne Konto lässt sie sich nicht mehr benutzen.
+Mit einem der vier Konten und dem Startpasswort anmelden; Beispielkonten siehe
 [docs/anmeldung-api.md, „Konten zum Ausprobieren“](docs/anmeldung-api.md#konten-zum-ausprobieren).
-Das eigene Startpasswort kann nach der Anmeldung unter **Einstellungen → Mein Konto**
-selbst geändert werden (FE-45, `PUT /api/auth/passwort`).
+Das eigene Passwort kann danach unter **Einstellungen → Mein Konto** selbst geändert werden (FE-45, `PUT /api/auth/passwort`).
+
+**Passwort unbekannt?** Wurden die Konten mit einem älteren Seed angelegt (vor OPS-07 gab es ein Zufallspasswort),
+ein neues Passwort setzen – ohne die Daten zu löschen:
+
+```bash
+# Mit Docker (funktioniert so auch in PowerShell)
+docker compose exec -e NEUES_PASSWORT=bildungspark-demo backend npm run passwort:setzen -- --email=c.hager@bildungspark.example
+
+# Ohne Docker
+cd apps/backend && NEUES_PASSWORT=bildungspark-demo npm run passwort:setzen -- --email=c.hager@bildungspark.example
+```
 
 > ⚠️ **Nur für lokale Entwicklung und Demos.** Die `.example`-Adressen und das bekannte
 > Passwort gehören nicht auf einen öffentlich erreichbaren Server. Wird `SEED_PASSWORT`
@@ -225,8 +235,9 @@ Details: **[docs/persistenz-teilnehmende.md](docs/persistenz-teilnehmende.md)** 
 Mitarbeiterkonten (Passwörter als scrypt-Hash; letztes Admin-Konto geschützt) – Details:
 **[docs/benutzerverwaltung-api.md](docs/benutzerverwaltung-api.md)**.
 
-**Anmeldung (BE-01):** `POST /api/auth/login` liefert ein JWT, `GET /api/auth/me` das eigene Konto; das Frontend
-schickt das Token als `Authorization: Bearer …` mit (`lib/api.ts`). Ohne Token bleiben die Routen bis BE-06 offen –
+**Anmeldung (BE-01, BE-06, FE-08):** `POST /api/auth/login` liefert ein JWT, `GET /api/auth/me` das eigene Konto; das Frontend
+zeigt ohne Anmeldung die Login-Maske und schickt das Token als `Authorization: Bearer …` mit (`lib/api.ts`).
+Ohne Token antworten alle Routen außer `/api/health` und `/api/auth/login` mit `401` –
 Details: **[docs/anmeldung-api.md](docs/anmeldung-api.md)**.
 
 **Einstellungen (FE-20):** `GET/PUT /api/einstellungen` speichert die Oberflächen-Einstellungen pro Konto in MySQL;
@@ -624,10 +635,10 @@ docker compose down -v && docker compose up --build
 ## Noch offen
 
 - [x] Repository-Layer für Arbeitsblätter (`mysql2`), Migrationen und Seed – siehe `docs/persistenz-arbeitsblaetter.md` (28.10.)
-- [ ] Auth (JWT) für Dozent/Assistent/Admin – **Backend fertig (`/api/auth`, BE-01, 03.11.)**, Login-Maske (FE-08) und Pflicht-Anmeldung für schreibende Endpunkte (BE-06) offen
+- [x] Auth (JWT) für Dozent/Assistent/Admin – Backend (`/api/auth`, BE-01), Login-Maske (FE-08) und Pflicht-Anmeldung (BE-06)
 - [x] Entscheidung: Frontend bleibt React (TypeScript), aufgebaut aus dem Mockup
 - [x] `apps/frontend/package-lock.json` erzeugt und committet
-- [ ] Frontend an das Backend anbinden (Arbeitsblätter, Anmeldung) – **KI-Erstellung ist angebunden (22.10.), Liste/Speichern/Bearbeiten der Arbeitsblätter seit FE-23**; Login-Maske (FE-08) offen
+- [ ] Frontend an das Backend anbinden (Arbeitsblätter, Anmeldung) – **KI-Erstellung ist angebunden (22.10.), Liste/Speichern/Bearbeiten der Arbeitsblätter seit FE-23**; Login-Maske seit FE-08
 - [x] Generierte Arbeitsblätter speichern, bearbeiten und freigeben – Backend `/api/arbeitsblaetter` (28.10.) und Frontend-Anbindung (Speichern, Liste, Bearbeiten, Archivieren)
 - [x] Lehrplan-Import (96 Lernziele aus den 14 DOCX) per `npm run import:lehrplaene` – lokal, Datei bleibt außerhalb von Git; seit 03.11. auch in der Datenbank (Migration 005, `docs/lehrplaene-datenbank.md`)
 - [x] Seiten Dashboard, Teilnehmende, Benutzerverwaltung, Einstellungen (Frontend, Beispieldaten)

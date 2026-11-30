@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createLehrplaeneRouter } from '../../src/routes/lehrplaene.js'
 import { createApp } from '../../src/app.js'
+import { api } from '../helpers/auth.js'
 
 // Leere Datenbank – diese Tests prüfen nur den Weg über die Datei (Datenbank: lehrplaene-db.test.js)
 const LEERE_DB = { listLernziele: async () => [], stand: async () => null }
@@ -51,7 +52,7 @@ describe('GET /api/lehrplaene', () => {
   })
 
   it('ist in der App eingehaengt', async () => {
-    const response = await request(createApp()).get('/api/lehrplaene')
+    const response = await api(createApp()).get('/api/lehrplaene')
     expect(response.status).toBe(200)
     expect(Array.isArray(response.body.lernziele)).toBe(true)
   })

@@ -238,8 +238,21 @@ describe('Liste der hochgeladenen Dokumente (FE-05)', () => {
     renderArbeitsblaetter()
     const liste = (await screen.findByRole('heading', { name: 'Hochgeladene Dokumente' })).closest('section') as HTMLElement
 
-    fireEvent.click(within(liste).getByRole('button', { name: 'Scan.pdf öffnen' }))
-    expect(window.open).toHaveBeenCalledWith('/api/uploads/a1/datei?anzeigen=true', '_blank', 'noopener')
+    // BE-06: the file needs the login token, so it is fetched first and shown as a blob URL
+    const fenster = { location: { href: '' }, close: vi.fn() }
+    vi.mocked(window.open).mockReturnValue(fenster as unknown as Window)
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL }
+    URL.createObjectURL = vi.fn(() => 'blob:scan')
+    URL.revokeObjectURL = vi.fn()
+    try {
+      fireEvent.click(within(liste).getByRole('button', { name: 'Scan.pdf öffnen' }))
+      expect(window.open).toHaveBeenCalledWith('', '_blank')
+      await waitFor(() => expect(fenster.location.href).toBe('blob:scan'))
+      expect(anfragen.some((a) => a.method === 'GET' && a.url === '/api/uploads/a1/datei?anzeigen=true')).toBe(true)
+    } finally {
+      URL.createObjectURL = original.create
+      URL.revokeObjectURL = original.revoke
+    }
 
     // Without text there is nothing the KI could adapt
     fireEvent.click(within(liste).getByRole('button', { name: 'Scan.pdf mit KI anpassen' }))

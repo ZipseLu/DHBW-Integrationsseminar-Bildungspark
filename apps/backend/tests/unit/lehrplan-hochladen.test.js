@@ -77,7 +77,10 @@ function repository({ anzahl = 5, vorhanden = false, fehler = null } = {}) {
   }
 }
 
-function appWith(options, benutzer = null) {
+// BE-06: the role check needs a login; `null` simulates a request without one
+const ADMIN = { id: 'u1', rolle: 'admin', name: 'Admin' }
+
+function appWith(options, benutzer = ADMIN) {
   const app = express()
   app.use((req, _res, next) => {
     if (benutzer) req.benutzer = benutzer
@@ -160,6 +163,8 @@ describe('POST /api/lehrplaene', () => {
 
   it('erlaubt das Speichern nur Admins und Dozierenden', async () => {
     const repo = repository()
+    const ohneAnmeldung = await hochladen(appWith({ repository: repo }, null), '')
+    expect(ohneAnmeldung.status).toBe(401)
     const assistenz = await hochladen(appWith({ repository: repo }, { id: 'u3', rolle: 'assistent', name: 'A' }), '')
     expect(assistenz.status).toBe(403)
     expect(repo.fuegeLehrplanHinzu).not.toHaveBeenCalled()

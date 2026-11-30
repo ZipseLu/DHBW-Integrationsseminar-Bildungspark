@@ -682,6 +682,27 @@ export function uploadDateiUrl(id: string, { anzeigen = false } = {}): string {
   return `${BASE_URL}/api/uploads/${encodeURIComponent(id)}/datei${anzeigen ? '?anzeigen=true' : ''}`
 }
 
+/**
+ * Opens a PDF or image of an upload in a new tab. Since BE-06 the file needs the login
+ * token, which a plain link cannot send – so it is fetched first and shown as a blob URL.
+ * The tab is opened before the download, while the click still counts as a user action
+ * (otherwise popup blockers stop it).
+ */
+export async function zeigeUploadDatei(upload: Pick<Upload, 'id'>): Promise<void> {
+  const fenster = window.open('', '_blank')
+  try {
+    const response = await apiFetch(`/api/uploads/${encodeURIComponent(upload.id)}/datei?anzeigen=true`)
+    const url = URL.createObjectURL(await response.blob())
+    if (fenster) fenster.location.href = url
+    else window.open(url, '_blank')
+    // The tab has loaded the file by then; free the memory afterwards
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (error) {
+    fenster?.close()
+    throw error
+  }
+}
+
 /** GET /api/uploads/:id/datei – downloads the original file */
 export async function downloadUploadDatei(upload: Pick<Upload, 'id' | 'dateiname'>): Promise<string> {
   const response = await apiFetch(`/api/uploads/${encodeURIComponent(upload.id)}/datei`)

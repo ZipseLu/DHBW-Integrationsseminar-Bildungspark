@@ -40,7 +40,7 @@ export async function findById(id) {
   return row ? toApi(row) : null
 }
 
-/** For FE-20: resolve the account shown in the prototype by email (no password hash). */
+/** Account by email (no password hash), e.g. for scripts/passwort-setzen.js */
 export async function findByEmail(email) {
   const row = await queryOne(`SELECT ${SPALTEN} FROM users WHERE email = ?`, [String(email).trim().toLowerCase()])
   return row ? toApi(row) : null
