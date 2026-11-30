@@ -12,41 +12,15 @@
  * Details und Beispiele: docs/persistenz-teilnehmende.md
  */
 import { Router } from 'express'
-import { formatZodError, zodIssues } from '../arbeitsblatt/schema.js'
+import { validationError, wrap as wrapFuer } from '../http/fehler.js'
+import { erfordereRolle } from '../auth/rollen.js'
 import * as repo from '../teilnehmende/repository.js'
 import { CreateSchema, UpdateSchema, istKennung, normalisiereKennung } from '../teilnehmende/schema.js'
 
-const DB_FEHLER = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'PROTOCOL_CONNECTION_LOST', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'ER_NO_SUCH_TABLE'])
-
-function dbError(error) {
-  if (!DB_FEHLER.has(error?.code)) return null
-  const hinweis =
-    error.code === 'ER_NO_SUCH_TABLE'
-      ? 'Tabellen fehlen – in apps/backend `npm run db:migrate` ausführen.'
-      : 'MySQL nicht erreichbar – `docker compose up -d db` starten und DB_HOST/DB_PORT in der .env prüfen.'
-  return { status: 503, body: { error: 'db_unavailable', message: `Die Datenbank ist nicht verfügbar. ${hinweis}`, details: error.code } }
-}
-
-const validationError = (res, zodError, einleitung) =>
-  res.status(400).json({ error: 'validation_error', message: `${einleitung} ${formatZodError(zodError)}`, details: zodIssues(zodError) })
-
 const notFound = (res, kennung) => res.status(404).json({ error: 'not_found', message: `Teilnehmende/r ${kennung} existiert nicht` })
 
-const wrap = (handler) => async (req, res, next) => {
-  try {
-    await handler(req, res, next)
-  } catch (error) {
-    if (error instanceof repo.KennungVergebenError) {
-      return res.status(409).json({ error: 'conflict', message: error.message })
-    }
-    const mapped = dbError(error)
-    if (mapped) {
-      console.error(`[teilnehmende] ${error.code}`)
-      return res.status(mapped.status).json(mapped.body)
-    }
-    next(error)
-  }
-}
+// BE-18: shared error handling (src/http/fehler.js)
+const wrap = wrapFuer('teilnehmende', { konflikt: [repo.KennungVergebenError] })
 
 export function createTeilnehmendeRouter() {
   const router = Router()
@@ -100,8 +74,11 @@ export function createTeilnehmendeRouter() {
     }),
   )
 
+  // BE-16: deleting a profile (with its learning progress) only for admins and teachers;
+  // assistants may create and edit profiles and record progress
   router.delete(
     '/:kennung',
+    erfordereRolle('admin', 'dozent'),
     wrap(async (req, res) => {
       if (!(await repo.remove(res.locals.kennung))) return notFound(res, res.locals.kennung)
       res.status(204).end()

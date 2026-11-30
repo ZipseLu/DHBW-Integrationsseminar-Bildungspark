@@ -13,37 +13,13 @@
  * Details: docs/einstellungen-api.md
  */
 import { Router } from 'express'
-import { formatZodError, zodIssues } from '../arbeitsblatt/schema.js'
+import { validationError, wrap as wrapFuer } from '../http/fehler.js'
 import * as benutzerRepo from '../benutzer/repository.js'
 import * as repo from '../einstellungen/repository.js'
 import { EinstellungenSchema, KontoSchema } from '../einstellungen/schema.js'
 
-const DB_FEHLER = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'PROTOCOL_CONNECTION_LOST', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'ER_NO_SUCH_TABLE'])
-
-function dbError(error) {
-  if (!DB_FEHLER.has(error?.code)) return null
-  const hinweis =
-    error.code === 'ER_NO_SUCH_TABLE'
-      ? 'Tabellen fehlen – in apps/backend `npm run db:migrate` ausführen.'
-      : 'MySQL nicht erreichbar – `docker compose up -d db` starten und DB_HOST/DB_PORT in der .env prüfen.'
-  return { status: 503, body: { error: 'db_unavailable', message: `Die Datenbank ist nicht verfügbar. ${hinweis}`, details: error.code } }
-}
-
-const validationError = (res, zodError, einleitung) =>
-  res.status(400).json({ error: 'validation_error', message: `${einleitung} ${formatZodError(zodError)}`, details: zodIssues(zodError) })
-
-const wrap = (handler) => async (req, res, next) => {
-  try {
-    await handler(req, res, next)
-  } catch (error) {
-    const mapped = dbError(error)
-    if (mapped) {
-      console.error(`[einstellungen] ${error.code}`)
-      return res.status(mapped.status).json(mapped.body)
-    }
-    next(error)
-  }
-}
+// BE-18: shared error handling (src/http/fehler.js)
+const wrap = wrapFuer('einstellungen')
 
 /**
  * Id of the account whose settings are being read/written.

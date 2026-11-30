@@ -20,44 +20,17 @@
  * admin (mit Token; ohne Token bis BE-06 offen).
  */
 import { Router } from 'express'
+import { validationError, wrap as wrapFuer } from '../http/fehler.js'
 import { arbeitsblattFileName, buildArbeitsblattDocx, DOCX_MIME } from '../arbeitsblatt/docx.js'
-import { formatZodError, zodIssues } from '../arbeitsblatt/schema.js'
 import * as repo from '../arbeitsblaetter/repository.js'
 import { ArchivSchema, CreateSchema, ListQuerySchema, PatchSchema, isUuid } from '../arbeitsblaetter/schema.js'
 import { bearbeiter } from '../auth/bearbeiter.js'
 import { erfordereRolle } from '../auth/rollen.js'
 
-const DB_FEHLER = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'PROTOCOL_CONNECTION_LOST', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'ER_NO_SUCH_TABLE'])
-
-/** Verbindungs- und Schemafehler der Datenbank -> 503 mit Handlungshinweis */
-function dbError(error) {
-  if (!DB_FEHLER.has(error?.code)) return null
-  const hinweis =
-    error.code === 'ER_NO_SUCH_TABLE'
-      ? 'Tabellen fehlen – in apps/backend `npm run db:migrate` ausführen.'
-      : 'MySQL nicht erreichbar – `docker compose up -d db` starten und DB_HOST/DB_PORT in der .env prüfen.'
-  return { status: 503, body: { error: 'db_unavailable', message: `Die Datenbank ist nicht verfügbar. ${hinweis}`, details: error.code } }
-}
-
-function validationError(res, zodError, einleitung) {
-  return res.status(400).json({ error: 'validation_error', message: `${einleitung} ${formatZodError(zodError)}`, details: zodIssues(zodError) })
-}
-
 const notFound = (res, id) => res.status(404).json({ error: 'not_found', message: `Arbeitsblatt ${id} existiert nicht` })
 
-/** Fängt Fehler asynchroner Handler und übersetzt Datenbankfehler */
-const wrap = (handler) => async (req, res, next) => {
-  try {
-    await handler(req, res, next)
-  } catch (error) {
-    const mapped = dbError(error)
-    if (mapped) {
-      console.error(`[arbeitsblaetter] ${error.code}`)
-      return res.status(mapped.status).json(mapped.body)
-    }
-    next(error)
-  }
-}
+// BE-18: shared error handling (src/http/fehler.js)
+const wrap = wrapFuer('arbeitsblaetter')
 
 export function createArbeitsblaetterRouter() {
   const router = Router()

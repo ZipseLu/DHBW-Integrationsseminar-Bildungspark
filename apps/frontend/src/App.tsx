@@ -156,7 +156,7 @@ export default function App() {
               />
             )}
             {activeNav === 'teilnehmer' && (
-              <TeilnehmendePage teilnehmende={teilnehmende} defaultBerufsbild={settings.defaultBerufsbild} onErstellen={createFromLehrplan} />
+              <TeilnehmendePage teilnehmende={teilnehmende} defaultBerufsbild={settings.defaultBerufsbild} onErstellen={createFromLehrplan} user={user} />
             )}
             {activeNav === 'benutzerverwaltung' && user.role === 'admin' && (
               <BenutzerverwaltungPage currentUser={user} users={staffUsers} onChange={setStaffUsers} />

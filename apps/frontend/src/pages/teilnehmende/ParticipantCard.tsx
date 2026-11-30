@@ -20,7 +20,8 @@ type Props = {
   /** Opens "Arbeitsblatt zuweisen"; with an index for that Bereich (FE-30: record done sheets) */
   onAssign: (stationIndex?: number) => void
   onEdit: () => void
-  onDelete: () => void
+  /** BE-16: without it (assistants) the card shows no delete button */
+  onDelete?: () => void
   /** FE-30: closes the station with this index; returns an error message or null */
   onAbschliessen?: (index: number, erledigt: number) => Promise<string | null>
   /** FE-30: reopens a closed station; returns an error message or null */
@@ -170,7 +171,7 @@ export function ParticipantCard({ participant: p, expanded, onToggleExpand, onAs
             >
               ✎ Bearbeiten
             </button>
-            {confirmDelete ? (
+            {!onDelete ? null : confirmDelete ? (
               <>
                 <span className="text-xs" style={{ color: 'var(--danger)' }}>
                   Wirklich löschen?

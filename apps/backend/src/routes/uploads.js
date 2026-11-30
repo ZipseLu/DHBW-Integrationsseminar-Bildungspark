@@ -17,40 +17,15 @@
  * Without a reachable MySQL: 503 db_unavailable. Details: docs/uploads-api.md
  */
 import express, { Router } from 'express'
+import { validationError, wrap as wrapFuer } from '../http/fehler.js'
 import { isUuid } from '../arbeitsblaetter/schema.js'
-import { formatZodError, zodIssues } from '../arbeitsblatt/schema.js'
 import { bestimmeDateityp, DateitypError, DATEITYPEN, MAX_DATEI_BYTES } from '../uploads/dateityp.js'
 import * as repo from '../uploads/repository.js'
 import { dateinameAusHeader, ListQuerySchema, PatchSchema, TextUploadSchema, UploadQuerySchema } from '../uploads/schema.js'
 import { leseText } from '../uploads/text.js'
 
-// Same error handling as routes/teilnehmende.js; switch to the shared module from BE-01 once it is merged
-const DB_FEHLER = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'PROTOCOL_CONNECTION_LOST', 'ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'ER_NO_SUCH_TABLE'])
-
-function dbError(error) {
-  if (!DB_FEHLER.has(error?.code)) return null
-  const hinweis =
-    error.code === 'ER_NO_SUCH_TABLE'
-      ? 'Tabellen fehlen – in apps/backend `npm run db:migrate` ausführen.'
-      : 'MySQL nicht erreichbar – `docker compose up -d db` starten und DB_HOST/DB_PORT in der .env prüfen.'
-  return { status: 503, body: { error: 'db_unavailable', message: `Die Datenbank ist nicht verfügbar. ${hinweis}`, details: error.code } }
-}
-
-const validationError = (res, zodError, einleitung) =>
-  res.status(400).json({ error: 'validation_error', message: `${einleitung} ${formatZodError(zodError)}`, details: zodIssues(zodError) })
-
-const wrap = (handler) => async (req, res, next) => {
-  try {
-    await handler(req, res, next)
-  } catch (error) {
-    const mapped = dbError(error)
-    if (mapped) {
-      console.error(`[uploads] ${error.code}`)
-      return res.status(mapped.status).json(mapped.body)
-    }
-    next(error)
-  }
-}
+// BE-18: shared error handling (src/http/fehler.js)
+const wrap = wrapFuer('uploads')
 
 const uploadFehlt = (res, id) => res.status(404).json({ error: 'not_found', code: 'upload_unbekannt', message: `Upload ${id} existiert nicht` })
 

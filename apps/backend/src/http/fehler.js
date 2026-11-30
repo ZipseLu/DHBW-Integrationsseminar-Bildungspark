@@ -1,12 +1,12 @@
 /**
  * Shared error handling for the API routes (BE-01, BE-04).
  *
- * Same behaviour as the helpers that routes/arbeitsblaetter.js, teilnehmende.js and
- * benutzer.js each define for themselves – new routers use this module instead of a
- * fourth copy. The older routers can switch over in a later clean-up.
+ * All routers use this module (BE-18: the older routers had their own copies with
+ * the same behaviour).
  *
- *   wrap(bereich)(handler)  catches errors of async handlers:
- *                           KonfliktError -> 409, NichtGefundenError -> 404 (both with `code`),
+ *   wrap(bereich, { konflikt })(handler)  catches errors of async handlers:
+ *                           KonfliktError and the classes in `konflikt` -> 409,
+ *                           NichtGefundenError -> 404 (with `code` if the error has one),
  *                           database connection/schema errors -> 503 db_unavailable,
  *                           everything else -> central error handler (500)
  *   validationError(...)    400 with the zod issues
@@ -47,12 +47,17 @@ export class NichtGefundenError extends Error {
   }
 }
 
-/** Catches errors of async handlers; `bereich` prefixes the log line, e.g. "[auth]" */
-export const wrap = (bereich) => (handler) => async (req, res, next) => {
+/**
+ * Catches errors of async handlers; `bereich` prefixes the log line, e.g. "[auth]".
+ * `konflikt`: further error classes of a repository that mean 409 (e.g. KennungVergebenError).
+ */
+export const wrap = (bereich, { konflikt = [] } = {}) => (handler) => async (req, res, next) => {
   try {
     await handler(req, res, next)
   } catch (error) {
-    if (error instanceof KonfliktError) return res.status(409).json({ error: 'conflict', code: error.code, message: error.message })
+    if (error instanceof KonfliktError || konflikt.some((Klasse) => error instanceof Klasse)) {
+      return res.status(409).json({ error: 'conflict', ...(error.code !== undefined && { code: error.code }), message: error.message })
+    }
     if (error instanceof NichtGefundenError) return res.status(404).json({ error: 'not_found', code: error.code, message: error.message })
     const mapped = dbError(error)
     if (mapped) {
