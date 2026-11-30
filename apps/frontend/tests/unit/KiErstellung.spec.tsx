@@ -22,7 +22,7 @@ const RESULT: ArbeitsblattResult = {
     einleitung: 'Ein LKW bringt Ware.\nAchtung: Bleib hinter der gelben Linie.',
     aufgaben: [
       { nr: 1, typ: 'ankreuzen', anweisung: 'Kreuze an.', optionen: ['Ich sage Bescheid.', 'Ich gehe weg.'], loesung: 'Ich sage Bescheid.' },
-      { nr: 2, typ: 'zuordnen', anweisung: 'Verbinde.', optionen: ['LKW | Bringt Ware'] },
+      { nr: 2, typ: 'zuordnen', anweisung: 'Verbinde.', optionen: ['LKW | Bringt Ware', 'Regal | Lagerplatz'] },
       { nr: 3, typ: 'malen', anweisung: 'Male einen LKW.' },
       { nr: 4, typ: 'praxis', anweisung: 'Frage deinen Anleiter: War das richtig?' },
     ],
