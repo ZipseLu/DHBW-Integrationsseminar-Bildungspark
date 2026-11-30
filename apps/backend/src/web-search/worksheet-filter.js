@@ -4,7 +4,8 @@
  * The search engines return every PDF/DOCX that merely mentions the entered
  * words (laws, brochures, annual reports, …). Teachers only want worksheets
  * about the entered topic, so a hit is kept only if
- *   1. it is recognisably a worksheet (marker word in title, URL or snippet) and
+ *   1. it is recognisably a worksheet (marker word in title, URL or snippet, or a
+ *      host of a school publisher or school portal – BE-19) and
  *   2. it was found by the engine for the keywords plus "Arbeitsblatt".
  * The keywords themselves are not required: the engine matches the whole
  * document, but we only see title, URL and a two-line snippet, so requiring
@@ -35,7 +36,23 @@ const WORKSHEET_MARKERS = [
   'unterrichtseinheit',
   'stundenentwurf',
   'loesungsblatt',
+  // BE-19: publisher samples and teaching units often only say this
+  'schueler', // Schüler, Schülerinnen, Schülerheft
+  'uebung', // Übung, Übungen (covers Übungsblatt, Übungsaufgaben too)
+  'lernkarte',
+  'lernstation',
+  'stationenlern', // Stationenlernen
+  'pflichtstation',
+  'lernzirkel',
 ]
+
+/**
+ * BE-19: hosts of school publishers, school and teaching portals. Their PDFs are
+ * teaching material even when title and snippet only say "Leseprobe" or "Präsentieren
+ * und Servieren". Matched against the host name only (not the path).
+ */
+const EDUCATION_HOST_PATTERN =
+  /(^|\.)(auer-verlag|persen|westermann|cornelsen|klett|europa-lehrmittel|verlag-handwerk-technik|stark-verlag|bildungsverlag|netzwerk-lernen|lehrer-online|4teachers|zum|bibb|bildungsserver|schule-bw|isb\.bayern|schulportal)\.|lehrmittel|unterricht|lehrer|(?<!hoch)schul/
 
 /** Learning field codes of German vocational schools, e.g. "LF01", "LF 7". */
 const LEARNING_FIELD_PATTERN = /\blf ?\d{1,2}\b/
@@ -81,8 +98,17 @@ export function stem(word) {
   return word
 }
 
-function hasWorksheetMarker(spaced, joined) {
-  return WORKSHEET_MARKERS.some((marker) => joined.includes(marker)) || LEARNING_FIELD_PATTERN.test(spaced)
+function hasWorksheetMarker(spaced, joined, host) {
+  return WORKSHEET_MARKERS.some((marker) => joined.includes(marker)) || LEARNING_FIELD_PATTERN.test(spaced) || EDUCATION_HOST_PATTERN.test(host)
+}
+
+/** Host name of a hit, lower case without "www." (empty if the URL is invalid) */
+function hostOf(url) {
+  try {
+    return new URL(String(url ?? '')).hostname.toLowerCase().replace(/^www\./, '')
+  } catch {
+    return ''
+  }
 }
 
 function isWorksheetWord(word) {
@@ -134,7 +160,7 @@ function haystackOf(result) {
  */
 export function worksheetScore(result, stems) {
   const { spaced, joined } = haystackOf(result)
-  if (!hasWorksheetMarker(spaced, joined)) return -1
+  if (!hasWorksheetMarker(spaced, joined, hostOf(result.url))) return -1
   return stems.filter((s) => spaced.includes(s) || joined.includes(s)).length
 }
 
