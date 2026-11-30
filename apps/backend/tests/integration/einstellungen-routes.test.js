@@ -31,7 +31,12 @@ const WERTE_A = {
 
 describe.skipIf(!hasDb)('Einstellungen pro Konto (MySQL)', () => {
   const app = createApp()
-  const pfad = (konto) => `/api/einstellungen?konto=${encodeURIComponent(konto.email)}`
+  const pfad = '/api/einstellungen'
+  // BE-06: the account always comes from the login token
+  const als = (konto) => {
+    const header = `Bearer ${erstelleToken({ id: konto.id, rolle: 'dozent', name: konto.name }).token}`
+    return { get: (url) => request(app).get(url).set('Authorization', header), put: (url) => request(app).put(url).set('Authorization', header) }
+  }
 
   beforeAll(async () => {
     const [{ db }] = await query('SELECT DATABASE() AS db')
@@ -54,56 +59,54 @@ describe.skipIf(!hasDb)('Einstellungen pro Konto (MySQL)', () => {
   })
 
   it('liefert null, solange nichts gespeichert ist', async () => {
-    const response = await request(app).get(pfad(KONTO_A))
+    const response = await als(KONTO_A).get(pfad)
     expect(response.status).toBe(200)
     expect(response.body).toEqual({ einstellungen: null })
   })
 
   it('speichert und lädt Einstellungen getrennt pro Konto', async () => {
-    const gespeichert = await request(app).put(pfad(KONTO_A)).send({ einstellungen: WERTE_A })
+    const gespeichert = await als(KONTO_A).put(pfad).send({ einstellungen: WERTE_A })
     expect(gespeichert.status).toBe(200)
     expect(gespeichert.body.einstellungen).toMatchObject(WERTE_A)
 
-    expect((await request(app).get(pfad(KONTO_A))).body.einstellungen).toMatchObject(WERTE_A)
-    expect((await request(app).get(pfad(KONTO_B))).body.einstellungen).toBeNull()
+    expect((await als(KONTO_A).get(pfad)).body.einstellungen).toMatchObject(WERTE_A)
+    expect((await als(KONTO_B).get(pfad)).body.einstellungen).toBeNull()
   })
 
   it('behält vorhandene Werte bei einem teilweisen PUT', async () => {
-    await request(app).put(pfad(KONTO_A)).send({ einstellungen: WERTE_A })
-    await request(app).put(pfad(KONTO_A)).send({ einstellungen: { darkMode: false } })
+    await als(KONTO_A).put(pfad).send({ einstellungen: WERTE_A })
+    await als(KONTO_A).put(pfad).send({ einstellungen: { darkMode: false } })
 
-    const geladen = (await request(app).get(pfad(KONTO_A))).body.einstellungen
+    const geladen = (await als(KONTO_A).get(pfad)).body.einstellungen
     expect(geladen.darkMode).toBe(false)
     expect(geladen.accentColor).toBe(WERTE_A.accentColor)
   })
 
-  it('verlangt ein bekanntes Konto', async () => {
-    expect((await request(app).get('/api/einstellungen')).status).toBe(400)
-    expect((await request(app).get('/api/einstellungen?konto=kein-mensch')).status).toBe(400)
-    expect((await request(app).get('/api/einstellungen?konto=unbekannt@test.example')).status).toBe(404)
+  it('verlangt eine Anmeldung und ein bestehendes Konto', async () => {
+    expect((await request(app).get(pfad)).status).toBe(401)
+    const geloescht = { id: '33333333-3333-4333-8333-333333333333', name: 'Gelöscht' }
+    expect((await als(geloescht).get(pfad)).status).toBe(404)
   })
 
   it('prüft die Werte', async () => {
-    const antwort = await request(app).put(pfad(KONTO_A)).send({ einstellungen: { accentColor: 'rot' } })
+    const antwort = await als(KONTO_A).put(pfad).send({ einstellungen: { accentColor: 'rot' } })
     expect(antwort.status).toBe(400)
     expect(antwort.body.error).toBe('validation_error')
-    expect((await request(app).put(pfad(KONTO_A)).send({ einstellungen: { unsinn: 1 } })).status).toBe(400)
+    expect((await als(KONTO_A).put(pfad).send({ einstellungen: { unsinn: 1 } })).status).toBe(400)
   })
 
-  it('nutzt die Konto-ID aus dem Token vor ?konto', async () => {
-    const { token } = erstelleToken({ id: KONTO_A.id, rolle: 'admin', name: 'A' })
-    const antwort = await request(app)
-      .put(pfad(KONTO_B))
-      .set('Authorization', `Bearer ${token}`)
+  it('ignoriert ?konto – es gilt immer das angemeldete Konto', async () => {
+    const antwort = await als(KONTO_A)
+      .put(`${pfad}?konto=${encodeURIComponent(KONTO_B.email)}`)
       .send({ einstellungen: { darkMode: true } })
 
     expect(antwort.status).toBe(200)
-    expect((await request(app).get(pfad(KONTO_A))).body.einstellungen.darkMode).toBe(true)
-    expect((await request(app).get(pfad(KONTO_B))).body.einstellungen).toBeNull()
+    expect((await als(KONTO_A).get(pfad)).body.einstellungen.darkMode).toBe(true)
+    expect((await als(KONTO_B).get(pfad)).body.einstellungen).toBeNull()
   })
 
   it('entfernt Einstellungen beim Löschen des Kontos', async () => {
-    await request(app).put(pfad(KONTO_A)).send({ einstellungen: WERTE_A })
+    await als(KONTO_A).put(pfad).send({ einstellungen: WERTE_A })
     await query('DELETE FROM users WHERE id = ?', [KONTO_A.id])
 
     const row = await queryOne('SELECT COUNT(*) AS anzahl FROM einstellungen')

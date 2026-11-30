@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import request from 'supertest'
 import { createApp } from '../../src/app.js'
+import { api, apiAls } from '../helpers/auth.js'
 import { closePool, query } from '../../src/db.js'
 import { runMigrations } from '../../src/db/migrate.js'
 import { WORKSHEET_T_TEXT } from '../fixtures/arbeitsblatt.js'
@@ -29,7 +29,7 @@ describe.skipIf(!hasDb)('GET /api/dashboard (MySQL)', () => {
   })
 
   async function arbeitsblatt(overrides = {}, options = {}) {
-    const response = await request(app).post('/api/arbeitsblaetter').send({
+    const response = await api(app).post('/api/arbeitsblaetter').send({
       worksheet: { ...WORKSHEET_T_TEXT, ...overrides },
       ...options,
     })
@@ -43,15 +43,15 @@ describe.skipIf(!hasDb)('GET /api/dashboard (MySQL)', () => {
       { titel: 'Freigegeben', stufe: 'A', berufsfeld: 'Lager' },
       { meta: { provider: 'gemini', mocked: true } },
     )
-    expect((await request(app).patch(`/api/arbeitsblaetter/${freigegeben.id}`).send({ status: 'freigegeben', autor: 'Test' })).status).toBe(200)
+    expect((await apiAls(app, 'Test').patch(`/api/arbeitsblaetter/${freigegeben.id}`).send({ status: 'freigegeben' })).status).toBe(200)
     const archiviert = await arbeitsblatt({ titel: 'Archiviert', stufe: 'B', berufsfeld: 'Metall' })
-    expect((await request(app).delete(`/api/arbeitsblaetter/${archiviert.id}`).send({ autor: 'Test' })).status).toBe(200)
+    expect((await apiAls(app, 'Test').delete(`/api/arbeitsblaetter/${archiviert.id}`)).status).toBe(200)
 
     await query('UPDATE arbeitsblaetter SET geaendert_am = ? WHERE id = ?', ['2026-11-14 10:00:00.000', entwurf.id])
     await query('UPDATE arbeitsblaetter SET geaendert_am = ? WHERE id = ?', ['2026-11-14 12:00:00.000', freigegeben.id])
     await query('UPDATE arbeitsblaetter SET geaendert_am = ? WHERE id = ?', ['2026-11-14 11:00:00.000', archiviert.id])
 
-    const aktiverProfil = await request(app).post('/api/teilnehmende').send({
+    const aktiverProfil = await api(app).post('/api/teilnehmende').send({
       kennung: 'IW3-9701',
       stufe: 'A',
       stationen: [
@@ -60,13 +60,13 @@ describe.skipIf(!hasDb)('GET /api/dashboard (MySQL)', () => {
       ],
     })
     expect(aktiverProfil.status).toBe(201)
-    const zweiterAktiverProfil = await request(app).post('/api/teilnehmende').send({
+    const zweiterAktiverProfil = await api(app).post('/api/teilnehmende').send({
       kennung: 'IW3-9703',
       stufe: 'T',
       stationen: [{ berufsfeld: 'Gastronomie', stufe: 'T', format: 'piktogramm', status: 'aktiv', fortschritt: 25 }],
     })
     expect(zweiterAktiverProfil.status).toBe(201)
-    const abgeschlossen = await request(app).post('/api/teilnehmende').send({
+    const abgeschlossen = await api(app).post('/api/teilnehmende').send({
       kennung: 'IW3-9702',
       stufe: 'T',
       stationen: [{ berufsfeld: 'Metall', stufe: 'T', format: 'text', status: 'abgeschlossen', fortschritt: 100 }],
@@ -74,7 +74,7 @@ describe.skipIf(!hasDb)('GET /api/dashboard (MySQL)', () => {
     expect(abgeschlossen.status).toBe(201)
 
     const gestartet = performance.now()
-    const response = await request(app).get('/api/dashboard')
+    const response = await api(app).get('/api/dashboard')
     const antwortzeitMs = performance.now() - gestartet
 
     expect(response.status).toBe(200)
@@ -105,7 +105,7 @@ describe.skipIf(!hasDb)('GET /api/dashboard (MySQL)', () => {
 
 describe.skipIf(hasDb)('GET /api/dashboard ohne Datenbank', () => {
   it('antwortet mit 503 db_unavailable', async () => {
-    const response = await request(app).get('/api/dashboard')
+    const response = await api(app).get('/api/dashboard')
     expect(response.status).toBe(503)
     expect(response.body.error).toBe('db_unavailable')
   })

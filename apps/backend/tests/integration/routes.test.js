@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import request from 'supertest'
 import { createApp } from '../../src/app.js'
+import { api } from '../helpers/auth.js'
 
 /**
  * API-Routen-Tests (Supertest).
  *
  * Supertest laedt die Express-App direkt in den Speicher – kein Port noetig,
  * kein Docker, keine Datenbank. Deshalb laufen diese Tests ueberall.
+ * Health ist ohne Anmeldung erreichbar, alle anderen Routen brauchen ein Token (BE-06).
  */
 /**
  * Der Health-Endpunkt liefert bewusst ZWEI verschiedene Antworten:
@@ -68,7 +70,7 @@ describe('GET /api/ai/status', () => {
   const app = createApp()
 
   it('meldet den konfigurierten Provider', async () => {
-    const response = await request(app).get('/api/ai/status')
+    const response = await api(app).get('/api/ai/status')
 
     expect(response.status).toBe(200)
     expect(response.body).toHaveProperty('provider')
@@ -81,20 +83,20 @@ describe('POST /api/ai/generate', () => {
   const app = createApp()
 
   it('lehnt einen leeren Prompt mit 400 ab', async () => {
-    const response = await request(app).post('/api/ai/generate').send({ prompt: '   ' })
+    const response = await api(app).post('/api/ai/generate').send({ prompt: '   ' })
 
     expect(response.status).toBe(400)
     expect(response.body.error).toBe('validation_error')
   })
 
   it('lehnt einen fehlenden Prompt mit 400 ab', async () => {
-    const response = await request(app).post('/api/ai/generate').send({})
+    const response = await api(app).post('/api/ai/generate').send({})
 
     expect(response.status).toBe(400)
   })
 
   it('antwortet ohne API-Key im Mock-Modus statt zu crashen', async () => {
-    const response = await request(app)
+    const response = await api(app)
       .post('/api/ai/generate')
       .send({ system: 'Du bist Lehrkraft.', prompt: 'Erstelle ein Arbeitsblatt.' })
 
@@ -108,7 +110,7 @@ describe('Unbekannte Routen', () => {
   const app = createApp()
 
   it('antwortet mit 404 und maschinenlesbarem Fehlerformat', async () => {
-    const response = await request(app).get('/api/gibt-es-nicht')
+    const response = await api(app).get('/api/gibt-es-nicht')
 
     expect(response.status).toBe(404)
     expect(response.body.error).toBe('not_found')

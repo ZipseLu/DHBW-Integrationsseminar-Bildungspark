@@ -28,3 +28,9 @@ export function api(app, rolle = 'admin') {
   const header = bearer(rolle)
   return Object.fromEntries(METHODEN.map((methode) => [methode, (url) => request(app)[methode](url).set('Authorization', header)]))
 }
+
+/** Like api(), but the token carries the given display name – for tests that check the name in the history */
+export function apiAls(app, name, rolle = 'admin') {
+  const header = `Bearer ${erstelleToken({ ...TEST_KONTEN[rolle], name }).token}`
+  return Object.fromEntries(METHODEN.map((methode) => [methode, (url) => request(app)[methode](url).set('Authorization', header)]))
+}

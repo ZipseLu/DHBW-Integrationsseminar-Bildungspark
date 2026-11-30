@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import request from 'supertest'
 import { Document, Packer, Paragraph } from 'docx'
 import { createApp } from '../../src/app.js'
+import { api } from '../helpers/auth.js'
 import { config } from '../../src/config.js'
 import { DokumentError, istPrivateAdresse, ladeDokument, pruefeUrl } from '../../src/web-search/dokument.js'
 
@@ -106,7 +106,7 @@ describe('POST /api/web-search/dokument', () => {
   const app = createApp()
 
   it('lehnt eine fehlende Adresse mit 400 ab', async () => {
-    const response = await request(app).post('/api/web-search/dokument').send({})
+    const response = await api(app).post('/api/web-search/dokument').send({})
     expect(response.status).toBe(400)
     expect(response.body.error).toBe('validation_error')
   })
@@ -115,7 +115,7 @@ describe('POST /api/web-search/dokument', () => {
     const original = config.webSearch.provider
     config.webSearch.provider = 'mock'
     try {
-      const response = await request(app).post('/api/web-search/dokument').send({ url: 'https://www.bibb.de/material/a.pdf' })
+      const response = await api(app).post('/api/web-search/dokument').send({ url: 'https://www.bibb.de/material/a.pdf' })
       expect(response.status).toBe(200)
       expect(response.body).toMatchObject({ mocked: true, text: expect.stringContaining('Aufgabe 1') })
     } finally {
@@ -127,7 +127,7 @@ describe('POST /api/web-search/dokument', () => {
     const original = config.webSearch.provider
     config.webSearch.provider = 'scrape'
     try {
-      const response = await request(app).post('/api/web-search/dokument').send({ url: 'http://127.0.0.1:3000/api/benutzer' })
+      const response = await api(app).post('/api/web-search/dokument').send({ url: 'http://127.0.0.1:3000/api/benutzer' })
       expect(response.status).toBe(400)
       expect(response.body.error).toBe('adresse_nicht_erlaubt')
     } finally {

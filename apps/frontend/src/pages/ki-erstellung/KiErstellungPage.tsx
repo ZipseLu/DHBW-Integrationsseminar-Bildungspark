@@ -85,9 +85,11 @@ type KiErstellungProps = {
   onStand?: (stand: KiStand) => void
   /** FE-42: default levels, formats and language from the settings */
   vorgaben?: { stufen: readonly Level[]; formate: readonly Format[]; sprache: Sprache }
+  /** Name of the logged-in person (FE-08); the backend takes the name from the token anyway */
+  benutzerName?: string
 }
 
-export function KiErstellungPage({ vorauswahl = null, onStand, vorgaben }: KiErstellungProps = {}) {
+export function KiErstellungPage({ vorauswahl = null, onStand, vorgaben, benutzerName = CURRENT_USER.name }: KiErstellungProps = {}) {
   // FE-05: an uploaded worksheet arrives as topic and as "Erwartungen" (the template text)
   const vorlage = vorauswahl?.vorlage ? erwartungenAusVorlage(vorauswahl.vorlage.name, vorauswahl.vorlage.text) : null
   const [thema, setThema] = useState(vorauswahl?.thema ?? '')
@@ -396,7 +398,7 @@ export function KiErstellungPage({ vorauswahl = null, onStand, vorgaben }: KiErs
           results={results}
           progress={progress}
           error={error}
-          erstelltVon={CURRENT_USER.name}
+          erstelltVon={benutzerName}
           onStand={onStand}
         />
       )}

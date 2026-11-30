@@ -5,6 +5,7 @@ import { closePool, query } from '../../src/db.js'
 import { runMigrations } from '../../src/db/migrate.js'
 import { seedBenutzer } from '../../src/benutzer/seed.js'
 import { pruefeToken } from '../../src/auth/token.js'
+import { api } from '../helpers/auth.js'
 
 /**
  * Login (BE-01) against a real MySQL – only with DB_HOST set and only against a
@@ -19,7 +20,8 @@ describe.skipIf(!hasDb)('Anmeldung (MySQL)', () => {
   const app = createApp()
 
   async function anlegen(konto) {
-    const response = await request(app).post('/api/benutzer').send(konto)
+    // BE-06: creating accounts needs an admin login
+    const response = await api(app).post('/api/benutzer').send(konto)
     expect(response.status).toBe(201)
     return response.body.benutzer
   }

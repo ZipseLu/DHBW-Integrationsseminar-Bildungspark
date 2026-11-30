@@ -7,9 +7,9 @@
  * is `null`, never a name supplied by the client, so nobody can write a change in
  * someone else's name.
  *
- * Without a token the name from the body is used, like before BE-01. This is the
- * same transition rule as in src/auth/rollen.js: as soon as BE-06 requires a login
- * for every request, the name always comes from the token.
+ * Without a token the name from the body would be used, like before BE-01. Since
+ * BE-06 every API request needs a login (app.js), so in the API the name always
+ * comes from the token.
  *
  * @param {import('express').Request} req
  * @param {string | undefined} ausBody name sent by the client (only used without a login)

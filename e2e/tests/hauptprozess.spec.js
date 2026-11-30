@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { anmelden, authHeader } from './anmeldung.js'
 
 /**
  * FE-07: main process end to end
@@ -20,13 +21,13 @@ test.describe('Hauptprozess: Arbeitsblatt erstellen, speichern, in der Liste fin
 
   test.afterEach(async ({ request }) => {
     if (gespeicherteId) {
-      await request.delete(`${apiURL}/api/arbeitsblaetter/${gespeicherteId}?endgueltig=true`)
+      await request.delete(`${apiURL}/api/arbeitsblaetter/${gespeicherteId}?endgueltig=true`, { headers: await authHeader(request, apiURL) })
       gespeicherteId = null
     }
   })
 
   test('KI-Variante erstellen, speichern und in „Arbeitsblätter“ wiederfinden', async ({ page }) => {
-    await page.goto('/')
+    await anmelden(page)
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
 
     // 1) Create one variant (default: Lagerlogistik, first learning goal, level A, standard text)

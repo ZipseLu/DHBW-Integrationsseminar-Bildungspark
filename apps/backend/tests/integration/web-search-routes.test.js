@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import request from 'supertest'
 import { createApp } from '../../src/app.js'
+import { api } from '../helpers/auth.js'
 import { config } from '../../src/config.js'
 
 /**
@@ -21,21 +21,21 @@ afterEach(() => {
 
 describe('GET /api/web-search', () => {
   it('lehnt einen leeren Suchbegriff mit 400 ab', async () => {
-    const response = await request(app).get('/api/web-search?q=')
+    const response = await api(app).get('/api/web-search?q=')
 
     expect(response.status).toBe(400)
     expect(response.body.error).toBe('validation_error')
   })
 
   it('lehnt einen nicht unterstuetzten Dateityp mit 400 ab', async () => {
-    const response = await request(app).get('/api/web-search?q=Hygiene&fileType=exe')
+    const response = await api(app).get('/api/web-search?q=Hygiene&fileType=exe')
 
     expect(response.status).toBe(400)
     expect(response.body.error).toBe('validation_error')
   })
 
   it('liefert Treffer inklusive Dateityp', async () => {
-    const response = await request(app).get('/api/web-search?q=Hygiene&fileType=pdf')
+    const response = await api(app).get('/api/web-search?q=Hygiene&fileType=pdf')
 
     expect(response.status).toBe(200)
     expect(response.body.query).toBe('Hygiene')

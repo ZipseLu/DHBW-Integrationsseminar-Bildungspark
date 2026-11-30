@@ -11,6 +11,7 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "check": "node scripts/check-syntax.js",
+    "passwort:setzen": "node scripts/passwort-setzen.js",
     "test": "vitest",
     "test:run": "vitest run",
     "test:unit": "vitest run tests/unit",
