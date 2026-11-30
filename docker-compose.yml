@@ -116,7 +116,10 @@ services:
       #     Bildungsparks) erzeugt der Seed ein zufälliges Passwort statt des bekannten Demo-Passworts ---
       SEED_PASSWORT: "${SEED_PASSWORT:-}"
       # --- Sonstiges ---
-      JWT_SECRET: "${JWT_SECRET:-dev-secret-bitte-aendern}"
+      # OPS-09: kein Standardwert. Ohne Eintrag nimmt das Backend in der Entwicklung seinen
+      # Entwicklungs-Schlüssel; in Produktion (docker-compose.prod.yml) startet es ohne
+      # eigenen Schlüssel ab 32 Zeichen gar nicht.
+      JWT_SECRET: "${JWT_SECRET:-}"
       JWT_EXPIRES_IN: "${JWT_EXPIRES_IN:-8h}"
       TZ: "Europe/Berlin"
     volumes:

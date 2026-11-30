@@ -1,0 +1,56 @@
+# =============================================================================
+# Produktivbetrieb beim Bildungspark (OPS-10) – Ergänzung zu docker-compose.yml
+#
+#   cp .env.produktion.example .env      # Werte eintragen (siehe docs/produktivbetrieb.md)
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Unterschiede zur Entwicklung:
+#   - Backend aus dem Produktions-Image (Dockerfile, Stage "prod"): NODE_ENV=production,
+#     kein eingehängter Quellcode, läuft nicht als root
+#   - Frontend als fertiger Build hinter nginx (frontend-prod); der Vite-Dev-Server startet nicht
+#   - Datenbank und Backend sind von außen nicht erreichbar – nur nginx (Port FRONTEND_PROD_PORT)
+#     leitet /api an das Backend weiter
+#   - Passwörter und JWT_SECRET haben keinen Standardwert: fehlt einer, bricht der Start ab
+#
+# Benötigt Docker Compose ab 2.24 (für "!reset").
+# =============================================================================
+
+services:
+  db:
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD fehlt in der .env}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?MYSQL_PASSWORD fehlt in der .env}"
+    # Datenbank nur im internen Docker-Netz
+    ports: !reset []
+
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+      target: prod
+    image: bp/backend:prod
+    environment:
+      NODE_ENV: production
+      DB_PASSWORD: "${MYSQL_PASSWORD:?MYSQL_PASSWORD fehlt in der .env}"
+      DB_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD fehlt in der .env}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET fehlt in der .env (mindestens 32 Zeichen, z. B. openssl rand -base64 48)}"
+      # Adresse, unter der die Lehrkräfte die Anwendung im Browser öffnen
+      CORS_ORIGINS: "${PUBLIC_FRONTEND_URL:?PUBLIC_FRONTEND_URL fehlt in der .env}"
+    # Kein Quellcode vom Host, kein Port nach außen (nginx im Frontend leitet /api weiter)
+    volumes: !reset []
+    ports: !reset []
+
+  db-backup:
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD fehlt in der .env}"
+
+  # Vite-Dev-Server im Produktivbetrieb nicht starten
+  frontend:
+    profiles: ["nur-entwicklung"]
+
+  # Fertiger Build hinter nginx – im Produktivbetrieb immer starten
+  frontend-prod:
+    profiles: !reset []
+    depends_on:
+      backend:
+        condition: service_healthy
