@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.produktion.example
 
 # --- node --------------------------------------------------------------------
 node_modules/

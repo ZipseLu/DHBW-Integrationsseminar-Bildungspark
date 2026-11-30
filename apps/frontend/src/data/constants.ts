@@ -99,7 +99,7 @@ export const HISTORY_ACTION_STYLES: Record<HistoryAction, { bg: string; text: st
 export type NavEntry = { id: NavItem; label: string; title: string; icon: string; adminOnly?: boolean }
 
 export const NAV_ITEMS: readonly NavEntry[] = [
-  { id: 'dashboard', label: 'Dashboard', title: 'Übersicht', icon: '◈' },
+  { id: 'dashboard', label: 'Übersicht', title: 'Übersicht', icon: '◈' },
   { id: 'lehrplaene', label: 'Lehrpläne', title: 'Lehrpläne', icon: '▤' },
   { id: 'arbeitsblaetter', label: 'Arbeitsblätter', title: 'Arbeitsblätter', icon: '▦' },
   { id: 'ki-erstellung', label: 'KI-Erstellung', title: 'KI-Erstellung', icon: '✦' },

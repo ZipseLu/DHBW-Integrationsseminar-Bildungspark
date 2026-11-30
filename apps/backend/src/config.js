@@ -102,6 +102,21 @@ export const config = {
   },
 }
 
+/** OPS-10: passwords from .env.example / docker-compose.yml – known to everyone who can read the repo */
+export const DEV_PASSWOERTER = ['bildungspark-dev', 'root-dev']
+
+/**
+ * OPS-10: in production the database password must not be empty or a known
+ * development value. Checked once at server start (src/index.js).
+ */
+export function pruefeProduktionsKonfiguration({ env = config.env, dbPassword = config.db.password } = {}) {
+  if (env !== 'production') return
+  // '<…>' = placeholder from .env.produktion.example that was not replaced
+  if (!dbPassword || DEV_PASSWOERTER.includes(dbPassword) || dbPassword.startsWith('<')) {
+    throw new Error('DB_PASSWORD fehlt oder ist das bekannte Entwicklungs-Passwort – auf dem Server eigene Passwörter in der .env setzen (siehe docs/produktivbetrieb.md).')
+  }
+}
+
 if (config.env === 'production' && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET muss in Produktion gesetzt sein (kein Standardwert).')
 }

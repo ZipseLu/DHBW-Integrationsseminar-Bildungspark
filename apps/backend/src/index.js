@@ -4,14 +4,16 @@
  * `import 'dotenv/config'` laeuft bereits ueber config.js.
  */
 import { createApp, describeConfig } from './app.js'
-import { config } from './config.js'
+import { config, pruefeProduktionsKonfiguration } from './config.js'
 import { ping, closePool } from './db.js'
 import { runMigrations } from './db/migrate.js'
 import { pruefeJwtKonfiguration } from './auth/token.js'
 
-// In Produktion nie mit dem Entwicklungs-Schlüssel starten – damit könnte jeder Tokens fälschen
+// In Produktion nie mit dem Entwicklungs-Schlüssel starten – damit könnte jeder Tokens fälschen.
+// OPS-10: ebenso nicht mit dem bekannten Datenbank-Passwort aus .env.example.
 try {
   pruefeJwtKonfiguration()
+  pruefeProduktionsKonfiguration()
 } catch (error) {
   console.error(`[backend] ${error.message}`)
   process.exit(1)

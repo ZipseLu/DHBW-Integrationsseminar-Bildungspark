@@ -241,11 +241,12 @@ describe.skipIf(!hasDb)('Arbeitsblatt-Verwaltung (MySQL)', () => {
   })
 
   describe('PATCH /api/arbeitsblaetter/:id', () => {
-    it('Favorit aendern schreibt keine neue Version', async () => {
+    it('Favorit aendern schreibt keine neue Version und laesst das Aenderungsdatum (BE-17)', async () => {
       const blatt = await speichern(app)
+      await new Promise((resolve) => setTimeout(resolve, 1100)) // DATETIME has second precision
       const response = await api(app).patch(`/api/arbeitsblaetter/${blatt.id}`).send({ favorit: true })
       expect(response.status).toBe(200)
-      expect(response.body.arbeitsblatt).toMatchObject({ favorit: true, version: 1 })
+      expect(response.body.arbeitsblatt).toMatchObject({ favorit: true, version: 1, geaendertAm: blatt.geaendertAm })
     })
 
     it('neuer Inhalt wird Version 2 mit Aktion "bearbeitet" und aktualisiert die Listenfelder', async () => {
