@@ -164,8 +164,9 @@ describe('Einstellungen', () => {
     for (const ohneWirkung of ['Sprache der Oberfläche', 'Datumsformat', 'E-Mail-Benachrichtigungen', 'Automatisch speichern', 'Persona-Badges anzeigen']) {
       expect(screen.queryByText(ohneWirkung)).not.toBeInTheDocument()
     }
-    expect(screen.queryByRole('button', { name: 'Passwort ändern' })).not.toBeInTheDocument()
-    expect(screen.getByText(/Ein neues Passwort vergibt/)).toBeInTheDocument()
+    // FE-45: Passwort ändern gehört jetzt zu den Einstellungen, die wirklich funktionieren
+    expect(screen.getByRole('button', { name: 'Passwort ändern' })).toBeInTheDocument()
+    expect(screen.queryByText(/Ein neues Passwort vergibt/)).not.toBeInTheDocument()
   })
 })
 

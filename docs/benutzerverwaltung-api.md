@@ -22,6 +22,7 @@ Ein Konto in der Antwort: `{ id, name, email, rolle, erstelltAm }`.
 
 - E-Mail-Adressen werden kleingeschrieben gespeichert und sind eindeutig (`409 email_vergeben`).
 - Passwort mindestens 8 Zeichen. Unbekannte Felder (z. B. `role` statt `rolle`) werden mit `400` abgelehnt.
+- Die gleiche Mindestlänge gilt für `PUT /api/auth/passwort`, mit dem jede angemeldete Person ihr eigenes Passwort ändert (FE-45, siehe `docs/anmeldung-api.md`).
 - Das **letzte Admin-Konto** kann weder gelöscht noch herabgestuft werden (`409 letzter_admin`).
 - Das **eigene Konto** kann nicht gelöscht werden (`409 eigenes_konto`) – greift, sobald die Anmeldung `req.benutzer` setzt.
 - Ohne Datenbank: `503 db_unavailable`; Eingaben werden vorher geprüft (`400` vor `503`).

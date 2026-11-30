@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { FormatPicker, LevelPicker, SpracheToggle, StufenHinweis } from '@/components/Pickers'
 import { SectionCard, SettingRow, Toggle, fieldLabelClass, inputStyle } from '@/components/Widgets'
-import { ROLE_LABELS } from '@/data/constants'
+import { MIN_PASSWORT, ROLE_LABELS } from '@/data/constants'
+import { ApiError, aenderePasswort, fuerLehrkraefte } from '@/lib/api'
 import { useBerufsfelder } from '@/lib/berufsfelder'
 import { toggleKeepOne } from '@/lib/selection'
 import { ACCENT_COLORS, DEFAULT_SETTINGS, PRIMARY_COLORS, SCHRIFTGROESSEN } from '@/lib/settings'
@@ -243,11 +244,53 @@ function ColorChoice({ label, colors, value, onChange }: { label: string; colors
   )
 }
 
-/**
- * "Mein Konto": name, e-mail and role. Changing the own password needs the login (FE-08);
- * until then administrators set passwords in the user administration (FE-29).
- */
+/** "Mein Konto": name, e-mail and role, plus self-service password change (FE-45). */
 function AccountSection({ user }: { user: StaffUser }) {
+  const [altesPasswort, setAltesPasswort] = useState('')
+  const [neuesPasswort, setNeuesPasswort] = useState('')
+  const [wiederholung, setWiederholung] = useState('')
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [erfolg, setErfolg] = useState<string | null>(null)
+  const [speichert, setSpeichert] = useState(false)
+
+  async function passwortAendern() {
+    setFehler(null)
+    setErfolg(null)
+    if (!altesPasswort) return setFehler('Bitte geben Sie Ihr aktuelles Passwort ein.')
+    if (neuesPasswort.length < MIN_PASSWORT) return setFehler(`Das neue Passwort muss mindestens ${MIN_PASSWORT} Zeichen lang sein.`)
+    if (neuesPasswort !== wiederholung) return setFehler('Die Wiederholung stimmt nicht mit dem neuen Passwort überein.')
+
+    setSpeichert(true)
+    try {
+      await aenderePasswort(altesPasswort, neuesPasswort)
+      setAltesPasswort('')
+      setNeuesPasswort('')
+      setWiederholung('')
+      setErfolg('✓ Passwort geändert. Beim nächsten Anmelden gilt das neue Passwort.')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        setFehler('Das aktuelle Passwort ist falsch. Sie bleiben angemeldet.')
+      } else if (error instanceof ApiError && error.status === 400) {
+        setFehler(`Das neue Passwort muss mindestens ${MIN_PASSWORT} Zeichen lang sein.`)
+      } else if (error instanceof ApiError) {
+        setFehler(`Das Passwort konnte nicht geändert werden: ${fuerLehrkraefte(error.message)}`)
+      } else {
+        setFehler('Das Passwort konnte nicht geändert werden. Bitte versuchen Sie es später erneut.')
+      }
+    } finally {
+      setSpeichert(false)
+    }
+  }
+
+  // Die Seite hat ein äußeres Formular für die Einstellungen: Enter in einem
+  // Passwortfeld soll deshalb das Passwort ändern, nicht die Einstellungen speichern.
+  function passwortEnter(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      void passwortAendern()
+    }
+  }
+
   return (
     <SectionCard title="Mein Konto">
       <div className="flex items-center gap-4">
@@ -265,9 +308,74 @@ function AccountSection({ user }: { user: StaffUser }) {
           </div>
         </div>
       </div>
-      <p className="text-sm" style={{ color: 'var(--muted-foreground)', borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-        Ein neues Passwort vergibt eine Administratorin oder ein Administrator unter „Benutzerverwaltung“.
-      </p>
+
+      <div className="flex flex-col gap-3" style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
+        <h3 className="text-sm font-semibold">Passwort ändern</h3>
+        <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+          Sie ändern nur Ihr eigenes Passwort. Nach der Änderung melden Sie sich mit dem neuen Passwort an.
+        </p>
+
+        <label className="flex flex-col gap-1 text-sm" htmlFor="konto-passwort-alt">
+          Aktuelles Passwort
+          <input
+            id="konto-passwort-alt"
+            type="password"
+            autoComplete="current-password"
+            value={altesPasswort}
+            onChange={(e) => setAltesPasswort(e.target.value)}
+            onKeyDown={passwortEnter}
+            className="px-3 py-2 rounded text-sm outline-none"
+            style={inputStyle}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm" htmlFor="konto-passwort-neu">
+          Neues Passwort <span className="font-normal text-xs" style={{ color: 'var(--muted-foreground)' }}>(mindestens {MIN_PASSWORT} Zeichen)</span>
+          <input
+            id="konto-passwort-neu"
+            type="password"
+            autoComplete="new-password"
+            value={neuesPasswort}
+            onChange={(e) => setNeuesPasswort(e.target.value)}
+            onKeyDown={passwortEnter}
+            className="px-3 py-2 rounded text-sm outline-none"
+            style={inputStyle}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm" htmlFor="konto-passwort-wiederholung">
+          Neues Passwort wiederholen
+          <input
+            id="konto-passwort-wiederholung"
+            type="password"
+            autoComplete="new-password"
+            value={wiederholung}
+            onChange={(e) => setWiederholung(e.target.value)}
+            onKeyDown={passwortEnter}
+            className="px-3 py-2 rounded text-sm outline-none"
+            style={inputStyle}
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={() => void passwortAendern()}
+          disabled={speichert}
+          className="self-start px-4 py-2 rounded text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-60"
+          style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
+        >
+          Passwort ändern
+        </button>
+
+        {fehler && (
+          <p className="text-sm px-3 py-2 rounded" role="alert" style={{ backgroundColor: '#FFF1F0', color: '#9B1C1C', border: '1px solid #F3C2C2' }}>
+            {fehler}
+          </p>
+        )}
+        {erfolg && (
+          <p className="text-sm px-3 py-2 rounded" role="status" style={{ backgroundColor: '#F0FBF4', color: '#2A7A4B', border: '1px solid #C3E6CB' }}>
+            {erfolg}
+          </p>
+        )}
+      </div>
     </SectionCard>
   )
 }

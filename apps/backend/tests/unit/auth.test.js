@@ -5,7 +5,7 @@ import request from 'supertest'
 import { createApp } from '../../src/app.js'
 import { config, DEV_JWT_SECRET, jwtLaufzeit } from '../../src/config.js'
 import { authentifiziere, erfordereAnmeldung } from '../../src/auth/anmeldung.js'
-import { LoginSchema } from '../../src/auth/schema.js'
+import { LoginSchema, PasswortAendernSchema } from '../../src/auth/schema.js'
 import { erstelleToken, MIN_SECRET_LAENGE, pruefeJwtKonfiguration, pruefeToken, TokenError } from '../../src/auth/token.js'
 
 /**
@@ -201,6 +201,12 @@ describe('Anmeldung in der App (ohne Datenbank)', () => {
     expect(response.status).toBe(400)
     expect(response.body.error).toBe('validation_error')
   })
+
+  it('PUT /api/auth/passwort verlangt eine Anmeldung – auch ohne Datenbank', async () => {
+    const response = await request(app).put('/api/auth/passwort').send({ altesPasswort: 'altung', neuesPasswort: 'neues-passwort' })
+    expect(response.status).toBe(401)
+    expect(response.body.code).toBe('anmeldung_erforderlich')
+  })
 })
 
 describe('LoginSchema', () => {
@@ -209,5 +215,20 @@ describe('LoginSchema', () => {
     expect(LoginSchema.safeParse({ email: 'a@test.example' }).success).toBe(false)
     expect(LoginSchema.safeParse({ email: '', passwort: 'x' }).success).toBe(false)
     expect(LoginSchema.safeParse({ email: 'a@test.example', passwort: 'x', rolle: 'admin' }).success).toBe(false)
+  })
+})
+
+describe('PasswortAendernSchema (FE-45)', () => {
+  const gueltig = { altesPasswort: 'altung', neuesPasswort: 'neues-passwort' }
+
+  it('übernimmt die Mindestlänge aus der Benutzerverwaltung', () => {
+    expect(PasswortAendernSchema.parse(gueltig)).toEqual(gueltig)
+    expect(PasswortAendernSchema.safeParse({ ...gueltig, neuesPasswort: 'kurz' }).success).toBe(false)
+  })
+
+  it('verlangt beide Felder und lehnt zusätzliche Felder ab', () => {
+    expect(PasswortAendernSchema.safeParse({ neuesPasswort: gueltig.neuesPasswort }).success).toBe(false)
+    expect(PasswortAendernSchema.safeParse({ altesPasswort: gueltig.altesPasswort }).success).toBe(false)
+    expect(PasswortAendernSchema.safeParse({ ...gueltig, id: 'fremdes-konto' }).success).toBe(false)
   })
 })

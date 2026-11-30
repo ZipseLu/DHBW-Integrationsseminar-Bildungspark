@@ -144,7 +144,10 @@ export function fuerLehrkraefte(message: string): string {
   return ohneHinweis.replace(/`[^`]*`/g, '').replace(/\s{2,}/g, ' ').trim()
 }
 
-export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+/** Optionen für Sonderfälle: FE-45 meldet bei einem falschen *alten* Passwort nicht ab. */
+type ApiFetchOptionen = { abmeldenBei401?: boolean }
+
+export async function apiFetch(path: string, init: RequestInit = {}, { abmeldenBei401 = true }: ApiFetchOptionen = {}): Promise<Response> {
   const token = getAuthToken()
   let request = init
   if (token) {
@@ -163,7 +166,7 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
 
   if (response.ok) return response
 
-  if (response.status === 401 && token) {
+  if (response.status === 401 && token && abmeldenBei401) {
     setAuthToken(null)
     abmeldeHandler?.()
   }
@@ -475,6 +478,23 @@ export async function login(email: string, passwort: string): Promise<Anmeldung>
 export async function fetchAktuellesKonto(): Promise<Konto> {
   const response = await apiFetch('/api/auth/me')
   return ((await response.json()) as { benutzer: Konto }).benutzer
+}
+
+/**
+ * PUT /api/auth/passwort (FE-45) – nur für das angemeldete Konto.
+ * Ein falsches altes Passwort ist eine 401 *mit gültigem Token*: bewusst ohne
+ * Abmeldung, sonst würde die laufende Sitzung bei einem Tippfehler beendet.
+ */
+export async function aenderePasswort(altesPasswort: string, neuesPasswort: string): Promise<void> {
+  await apiFetch(
+    '/api/auth/passwort',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ altesPasswort, neuesPasswort }),
+    },
+    { abmeldenBei401: false },
+  )
 }
 
 /** Abmelden: Token verwerfen – das Backend führt keine Sitzung */

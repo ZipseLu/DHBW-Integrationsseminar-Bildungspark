@@ -158,6 +158,8 @@ docker compose exec backend npm run db:seed -- --reset
 Anmelden derzeit über `POST /api/auth/login` mit E-Mail und Startpasswort
 (eine Login-Maske im Frontend ist noch offen) – Beispiel siehe
 [docs/anmeldung-api.md, „Konten zum Ausprobieren“](docs/anmeldung-api.md#konten-zum-ausprobieren).
+Das eigene Startpasswort kann nach der Anmeldung unter **Einstellungen → Mein Konto**
+selbst geändert werden (FE-45, `PUT /api/auth/passwort`).
 
 > ⚠️ **Nur für lokale Entwicklung und Demos.** Die `.example`-Adressen und das bekannte
 > Passwort gehören nicht auf einen öffentlich erreichbaren Server. Wird `SEED_PASSWORT`

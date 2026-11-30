@@ -67,6 +67,9 @@ export const FORMAT_BADGE_COLORS: Record<Format, { bg: string; color: string }> 
 
 export const SPRACHEN: readonly Sprache[] = ['Leichte Sprache', 'Standardsprache']
 
+/** Mindestlänge für neue Passwörter – muss zu MIN_PASSWORT in apps/backend/src/benutzer/schema.js passen. */
+export const MIN_PASSWORT = 8
+
 /**
  * Berufsfelder laut Infoblatt des Bildungsparks ("Der Andere Leistungsanbieter
  * im Bildungspark"). Binnendifferenzierte Lehrplaene liegen fuer die ersten
