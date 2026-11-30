@@ -114,6 +114,11 @@ export type Participant = {
   berufsbilder: BerufStation[]
 }
 
+/**
+ * Settings per account (FE-20). A new field must also be added to
+ * apps/backend/src/einstellungen/schema.js – the backend rejects unknown fields and
+ * the setting would then only be stored on this device (FE-39 shows a warning).
+ */
 export type AppSettings = {
   darkMode: boolean
   accentColor: string

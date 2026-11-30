@@ -30,7 +30,7 @@ function openPage(label: string) {
 
 describe('Dashboard', () => {
   it('zeigt Kennzahlen, den Lernstand der Teilnehmenden und die Persona-Übersicht (FE-30, FE-43)', async () => {
-    openPage('Dashboard')
+    openPage('Übersicht')
     expect(screen.getByText('Aktive Teilnehmende')).toBeInTheDocument()
     // The fetch mock has no participant list, so the sample data are used (FE-12)
     expect(await screen.findByText(String(PARTICIPANTS.length))).toBeInTheDocument()
@@ -43,7 +43,7 @@ describe('Dashboard', () => {
   })
 
   it('"Alle Teilnehmenden" wechselt zur Seite Teilnehmende', () => {
-    openPage('Dashboard')
+    openPage('Übersicht')
     fireEvent.click(screen.getByRole('button', { name: 'Alle Teilnehmenden →' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Teilnehmende' })).toBeInTheDocument()
   })
@@ -156,7 +156,7 @@ describe('Einstellungen', () => {
     expect(document.documentElement.style.getPropertyValue('--background')).toBe('#0E1924')
     expect(loadSettings()).toMatchObject({ darkMode: true, sidebarCompact: true })
     // Kompakt: Beschriftung nur noch als aria-label/title
-    expect(screen.getByRole('button', { name: 'Dashboard' })).toHaveAttribute('title', 'Dashboard')
+    expect(screen.getByRole('button', { name: 'Übersicht' })).toHaveAttribute('title', 'Übersicht')
   })
 
   it('zeigt nur Einstellungen, die auch wirken (FE-29)', () => {

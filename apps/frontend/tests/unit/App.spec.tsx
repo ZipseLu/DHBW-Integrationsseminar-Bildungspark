@@ -80,7 +80,7 @@ describe('Start', () => {
 
 describe('Navigation', () => {
   it.each([
-    ['Dashboard', 'Übersicht'],
+    ['Übersicht', 'Übersicht'],
     ['Lehrpläne', 'Lehrpläne'],
     ['Teilnehmende', 'Teilnehmende'],
     ['Benutzerverwaltung', 'Benutzerverwaltung'],
