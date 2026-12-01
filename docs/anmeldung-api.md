@@ -48,7 +48,7 @@ Content-Type: application/json
 
 Das Konto wird **allein aus dem Token** bestimmt – der Body kann kein anderes Konto benennen. Das alte Passwort wird mit dem gespeicherten scrypt-Hash verglichen, das neue gilt denselben Regeln wie in der Benutzerverwaltung (`MIN_PASSWORT = 8`, `PasswortSchema`). Erfolg: `200 { "ok": true, "message": "Das Passwort wurde geändert." }`.
 
-Ein falsches altes Passwort liefert `401 { "error": "unauthorized", "code": "altes_passwort_falsch", "message": "Das aktuelle Passwort ist falsch." }` – **ohne** `WWW-Authenticate`, ohne das Token zu entwerten und ohne Abmeldung im Frontend. Danach funktioniert nur noch das neue Passwort bei `POST /api/auth/login`; bereits ausgestellte Tokens bleiben bis zu ihrer Ablaufzeit gültig.
+Ein falsches altes Passwort liefert `401 { "error": "unauthorized", "code": "altes_passwort_falsch", "message": "Das aktuelle Passwort ist falsch." }` – **ohne** `WWW-Authenticate`, ohne das Token zu entwerten und ohne Abmeldung im Frontend. Läuft das Token während des Ausfüllens ab, kommt dagegen die übliche `401` für ein abgelehntes Token zurück und das Frontend meldet ab. Danach funktioniert nur noch das neue Passwort bei `POST /api/auth/login`; bereits ausgestellte Tokens bleiben bis zu ihrer Ablaufzeit gültig.
 
 ## Pflicht-Anmeldung (BE-06)
 
@@ -101,13 +101,13 @@ nur ein fehlerhaftes `Bearer`-Token führt zu `401 token_ungueltig`.
 | --- | --- |
 | `login(email, passwort)` | meldet an, merkt sich das Token, liefert `{ token, ablaufAm, benutzer }`; falsche Daten → `ApiError` mit Status `401` und `grund: 'anmeldung_fehlgeschlagen'` |
 | `fetchAktuellesKonto()` | `GET /api/auth/me` – z. B. beim Start der App, um eine Anmeldung nach dem Neuladen wiederherzustellen |
-| `aenderePasswort(alt, neu)` | `PUT /api/auth/passwort` (FE-45) – ruft `apiFetch` mit `{ abmeldenBei401: false }` auf, damit ein falsches altes Passwort nicht abmeldet |
+| `aenderePasswort(alt, neu)` | `PUT /api/auth/passwort` (FE-45) – ruft `apiFetch` mit `{ ausnahmeBei401: 'altes_passwort_falsch' }` auf; nur dieses eine `401` hält die Sitzung, jedes andere (z. B. abgelaufenes Token) meldet ab |
 | `logout()` | verwirft das Token |
 | `getAuthToken()` / `setAuthToken(token)` | Token lesen/setzen (liegt im `sessionStorage`: übersteht Neuladen, nicht das Schließen des Tabs) |
 | `setAbmeldeHandler(fn)` | wird gerufen, wenn das Backend ein mitgeschicktes Token mit `401` ablehnt; das Token ist dann schon verworfen |
 
 `apiFetch` hängt das Token automatisch an **jeden** Aufruf – die bestehenden Funktionen (Arbeitsblätter, KI, Word-Export …) brauchen keine Änderung.
-Ohne Token bleiben die Aufrufe unverändert. Die Option `apiFetch(path, init, { abmeldenBei401: false })` unterdrückt nur für FE-45 das automatische Abmelden bei `401`; alle anderen Aufrufe melden weiterhin ab, wenn das Backend das Token ablehnt.
+Ohne Token bleiben die Aufrufe unverändert. Bei `401` mit dem Code `altes_passwort_falsch` unterdrückt FE-45 das automatische Abmelden; jede andere `401` verwirft das Token und ruft den Abmelde-Handler – auch wenn das Token während des Ausfüllens abläuft.
 Dateien, die in einem neuen Tab geöffnet werden (PDF/Bild eines Uploads), lädt das Frontend deshalb erst mit Token herunter und öffnet sie dann (`zeigeUploadDatei`).
 
 So nutzt FE-08 die Funktionen (`src/Anmeldung.tsx`):

@@ -144,10 +144,10 @@ export function fuerLehrkraefte(message: string): string {
   return ohneHinweis.replace(/`[^`]*`/g, '').replace(/\s{2,}/g, ' ').trim()
 }
 
-/** Optionen für Sonderfälle: FE-45 meldet bei einem falschen *alten* Passwort nicht ab. */
-type ApiFetchOptionen = { abmeldenBei401?: boolean }
+/** Options for special cases: FE-45 keeps the session for `altes_passwort_falsch` only. */
+type ApiFetchOptionen = { ausnahmeBei401?: string }
 
-export async function apiFetch(path: string, init: RequestInit = {}, { abmeldenBei401 = true }: ApiFetchOptionen = {}): Promise<Response> {
+export async function apiFetch(path: string, init: RequestInit = {}, { ausnahmeBei401 }: ApiFetchOptionen = {}): Promise<Response> {
   const token = getAuthToken()
   let request = init
   if (token) {
@@ -166,17 +166,21 @@ export async function apiFetch(path: string, init: RequestInit = {}, { abmeldenB
 
   if (response.ok) return response
 
-  if (response.status === 401 && token && abmeldenBei401) {
-    setAuthToken(null)
-    abmeldeHandler?.()
-  }
-
   let body: ErrorBody = {}
   try {
     body = (await response.json()) as ErrorBody
   } catch {
     // keine JSON-Antwort (z. B. HTML-Fehlerseite des Proxys)
   }
+
+  // Only a 401 about the request itself (FE-45: wrong old password) keeps the session.
+  // An expired token while the form is open must still log out like any other 401.
+  const istErwarteteAusnahme = ausnahmeBei401 !== undefined && body.code === ausnahmeBei401
+  if (response.status === 401 && token && !istErwarteteAusnahme) {
+    setAuthToken(null)
+    abmeldeHandler?.()
+  }
+
   const message = fuerLehrkraefte(body.message ?? `Fehler ${response.status} vom Backend`)
   throw new ApiError(message, response.status, body.error ?? 'http_error', body.details, body.code)
 }
@@ -480,10 +484,13 @@ export async function fetchAktuellesKonto(): Promise<Konto> {
   return ((await response.json()) as { benutzer: Konto }).benutzer
 }
 
+/** Backend code for a wrong old password (FE-45) – the only 401 that keeps the session. */
+export const CODE_ALTES_PASSWORT_FALSCH = 'altes_passwort_falsch'
+
 /**
- * PUT /api/auth/passwort (FE-45) – nur für das angemeldete Konto.
- * Ein falsches altes Passwort ist eine 401 *mit gültigem Token*: bewusst ohne
- * Abmeldung, sonst würde die laufende Sitzung bei einem Tippfehler beendet.
+ * PUT /api/auth/passwort (FE-45) – only for the signed-in account.
+ * A wrong old password is a 401 *with a valid token*: a typo must not end the
+ * session. Any other 401 (e.g. an expired token) still logs out via apiFetch.
  */
 export async function aenderePasswort(altesPasswort: string, neuesPasswort: string): Promise<void> {
   await apiFetch(
@@ -493,7 +500,7 @@ export async function aenderePasswort(altesPasswort: string, neuesPasswort: stri
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ altesPasswort, neuesPasswort }),
     },
-    { abmeldenBei401: false },
+    { ausnahmeBei401: CODE_ALTES_PASSWORT_FALSCH },
   )
 }
 

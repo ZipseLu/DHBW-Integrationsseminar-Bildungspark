@@ -239,8 +239,20 @@ describe('Eigenes Passwort ändern (FE-45)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Das aktuelle Passwort ist falsch. Sie bleiben angemeldet.')
+    expect(screen.getByLabelText('Aktuelles Passwort')).toHaveAttribute('aria-describedby', 'konto-passwort-fehler')
+    expect(screen.getByLabelText('Neues Passwort (mindestens 8 Zeichen)')).toHaveAttribute('aria-describedby', 'konto-passwort-fehler')
     expect(abmelden).not.toHaveBeenCalled()
     expect(getAuthToken()).toBe('token-passwort')
+  })
+
+  it('verlangt ein neues Passwort, das sich vom aktuellen unterscheidet', async () => {
+    const puts = stubPasswort()
+    einstellungenOeffnen()
+    felderFuellen('gleiches-passwort', 'gleiches-passwort')
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('muss sich vom aktuellen Passwort unterscheiden')
+    expect(puts).toHaveLength(0)
   })
 
   it('prüft Länge und Wiederholung schon im Formular', async () => {

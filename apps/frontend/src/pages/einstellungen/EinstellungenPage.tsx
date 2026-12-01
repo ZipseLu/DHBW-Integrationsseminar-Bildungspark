@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { FormatPicker, LevelPicker, SpracheToggle, StufenHinweis } from '@/components/Pickers'
 import { SectionCard, SettingRow, Toggle, fieldLabelClass, inputStyle } from '@/components/Widgets'
-import { MIN_PASSWORT, ROLE_LABELS } from '@/data/constants'
-import { ApiError, aenderePasswort, fuerLehrkraefte } from '@/lib/api'
+import { MAX_PASSWORT, MIN_PASSWORT, ROLE_LABELS } from '@/data/constants'
+import { ApiError, CODE_ALTES_PASSWORT_FALSCH, aenderePasswort, fuerLehrkraefte } from '@/lib/api'
 import { useBerufsfelder } from '@/lib/berufsfelder'
 import { toggleKeepOne } from '@/lib/selection'
 import { ACCENT_COLORS, DEFAULT_SETTINGS, PRIMARY_COLORS, SCHRIFTGROESSEN } from '@/lib/settings'
@@ -258,6 +258,7 @@ function AccountSection({ user }: { user: StaffUser }) {
     setErfolg(null)
     if (!altesPasswort) return setFehler('Bitte geben Sie Ihr aktuelles Passwort ein.')
     if (neuesPasswort.length < MIN_PASSWORT) return setFehler(`Das neue Passwort muss mindestens ${MIN_PASSWORT} Zeichen lang sein.`)
+    if (neuesPasswort === altesPasswort) return setFehler('Das neue Passwort muss sich vom aktuellen Passwort unterscheiden.')
     if (neuesPasswort !== wiederholung) return setFehler('Die Wiederholung stimmt nicht mit dem neuen Passwort überein.')
 
     setSpeichert(true)
@@ -268,8 +269,10 @@ function AccountSection({ user }: { user: StaffUser }) {
       setWiederholung('')
       setErfolg('✓ Passwort geändert. Beim nächsten Anmelden gilt das neue Passwort.')
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
+      if (error instanceof ApiError && error.status === 401 && error.grund === CODE_ALTES_PASSWORT_FALSCH) {
         setFehler('Das aktuelle Passwort ist falsch. Sie bleiben angemeldet.')
+      } else if (error instanceof ApiError && error.status === 401) {
+        setFehler('Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich erneut an.')
       } else if (error instanceof ApiError && error.status === 400) {
         setFehler(`Das neue Passwort muss mindestens ${MIN_PASSWORT} Zeichen lang sein.`)
       } else if (error instanceof ApiError) {
@@ -321,11 +324,14 @@ function AccountSection({ user }: { user: StaffUser }) {
             id="konto-passwort-alt"
             type="password"
             autoComplete="current-password"
+            maxLength={MAX_PASSWORT}
             value={altesPasswort}
             onChange={(e) => setAltesPasswort(e.target.value)}
             onKeyDown={passwortEnter}
             className="px-3 py-2 rounded text-sm outline-none"
             style={inputStyle}
+            aria-invalid={fehler ? true : undefined}
+            aria-describedby={fehler ? 'konto-passwort-fehler' : undefined}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm" htmlFor="konto-passwort-neu">
@@ -334,11 +340,14 @@ function AccountSection({ user }: { user: StaffUser }) {
             id="konto-passwort-neu"
             type="password"
             autoComplete="new-password"
+            maxLength={MAX_PASSWORT}
             value={neuesPasswort}
             onChange={(e) => setNeuesPasswort(e.target.value)}
             onKeyDown={passwortEnter}
             className="px-3 py-2 rounded text-sm outline-none"
             style={inputStyle}
+            aria-invalid={fehler ? true : undefined}
+            aria-describedby={fehler ? 'konto-passwort-fehler' : undefined}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm" htmlFor="konto-passwort-wiederholung">
@@ -347,11 +356,14 @@ function AccountSection({ user }: { user: StaffUser }) {
             id="konto-passwort-wiederholung"
             type="password"
             autoComplete="new-password"
+            maxLength={MAX_PASSWORT}
             value={wiederholung}
             onChange={(e) => setWiederholung(e.target.value)}
             onKeyDown={passwortEnter}
             className="px-3 py-2 rounded text-sm outline-none"
             style={inputStyle}
+            aria-invalid={fehler ? true : undefined}
+            aria-describedby={fehler ? 'konto-passwort-fehler' : undefined}
           />
         </label>
 
@@ -366,7 +378,7 @@ function AccountSection({ user }: { user: StaffUser }) {
         </button>
 
         {fehler && (
-          <p className="text-sm px-3 py-2 rounded" role="alert" style={{ backgroundColor: '#FFF1F0', color: '#9B1C1C', border: '1px solid #F3C2C2' }}>
+          <p id="konto-passwort-fehler" className="text-sm px-3 py-2 rounded" role="alert" style={{ backgroundColor: '#FFF1F0', color: '#9B1C1C', border: '1px solid #F3C2C2' }}>
             {fehler}
           </p>
         )}

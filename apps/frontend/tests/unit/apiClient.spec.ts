@@ -331,7 +331,7 @@ describe('Anmeldung (/api/auth, BE-01)', () => {
     expect(authHeader()).toBe('Bearer token-passwort')
   })
 
-  it('aenderePasswort bleibt bei 401 angemeldet (falsches altes Passwort, FE-45)', async () => {
+  it('aenderePasswort bleibt bei 401 nur für ein falsches altes Passwort angemeldet (FE-45)', async () => {
     const handler = vi.fn()
     setAbmeldeHandler(handler)
     setAuthToken('token-passwort')
@@ -346,6 +346,21 @@ describe('Anmeldung (/api/auth, BE-01)', () => {
     expect(handler).not.toHaveBeenCalled()
     expect(getAuthToken()).toBe('token-passwort')
     expect(sessionStorage.getItem('bildungspark.anmeldung')).toBe('token-passwort')
+  })
+
+  it('aenderePasswort meldet bei abgelaufenem Token ab (FE-45 nach FE-08)', async () => {
+    const handler = vi.fn()
+    setAbmeldeHandler(handler)
+    setAuthToken('abgelaufen')
+    antworte(json({ error: 'unauthorized', code: 'token_abgelaufen', message: 'Die Anmeldung ist abgelaufen – bitte neu anmelden' }, 401))
+
+    await expect(aenderePasswort('altung', 'neues-passwort')).rejects.toMatchObject({
+      status: 401,
+      grund: 'token_abgelaufen',
+    })
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(getAuthToken()).toBeNull()
+    expect(sessionStorage.getItem('bildungspark.anmeldung')).toBeNull()
   })
 
   it('logout verwirft das Token', async () => {
