@@ -9,6 +9,7 @@ import { useLernstand } from '@/lib/lernstand'
 import { activeStation, stationsStand } from '@/lib/participants'
 import { PersonaUebersicht } from './PersonaUebersicht'
 import type { NavItem, Participant } from '@/types'
+import { formatDatum } from '@/lib/date'
 
 type Props = {
   participants: readonly Participant[]
@@ -150,7 +151,7 @@ export function DashboardPage({ participants, onNavigate, lernstandAktiv = false
                   className="w-full flex items-center gap-4 px-6 py-3.5 text-left hover:opacity-80 transition-opacity"
                 >
                   <span className="text-xs font-mono px-1.5 py-0.5 rounded flex-shrink-0" style={{ backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-                    BS {w.baustein ?? '–'}
+                    Baustein {w.baustein ?? '–'}
                   </span>
                   {w.stufe && <LevelBadge level={w.stufe} />}
                   <div className="flex-1 min-w-0">
@@ -170,7 +171,7 @@ export function DashboardPage({ participants, onNavigate, lernstandAktiv = false
                     </span>
                   )}
                   <span className="text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
-                    {w.datum}
+                    {formatDatum(w.datum)}
                   </span>
                 </button>
               </li>
@@ -209,12 +210,15 @@ function LernstandUebersicht({
     const station = activeStation(p)
     const daten = ausBackend ? (lernstand.je[p.id] ?? null) : undefined
     const stand = station ? stationsStand(station, daten, WORKSHEETS) : null
+    // FE-46: count, total and percentage all come from the active station, so they always fit together
+    // (before, the total was counted over all stations and the percentage was the stored value)
+    const gesamt = ausBackend ? (stand ? stand.gesamt : 0) : null
     return {
       p,
       offen: daten?.anzahl.offen ?? 0,
-      erledigt: ausBackend ? (daten?.anzahl.erledigt ?? 0) : (stand?.erledigt ?? 0),
-      gesamt: ausBackend ? (daten?.anzahl.gesamt ?? 0) : null,
-      fortschritt: stand?.fortschritt ?? 0,
+      erledigt: stand?.erledigt ?? 0,
+      gesamt,
+      fortschritt: gesamt === 0 ? 0 : (stand?.fortschritt ?? 0),
       naechstes: daten?.alsNaechstes?.arbeitsblatt.titel ?? null,
     }
   })
@@ -275,7 +279,8 @@ function LernstandUebersicht({
 
 function LernstandZeile({ zeile: z, ausBackend, letzte }: { zeile: ZeileDaten; ausBackend: boolean; letzte: boolean }) {
   const station = activeStation(z.p)
-  const zahlen = z.gesamt === null ? `${z.erledigt} AB erledigt` : z.gesamt === 0 ? 'noch keine AB zugeordnet' : `${z.erledigt} von ${z.gesamt} erledigt`
+  // Without assigned worksheets there is no percentage to show
+  const zahlen = z.gesamt === null ? `${z.erledigt} AB erledigt · ${z.fortschritt} %` : z.gesamt === 0 ? 'noch keine AB zugeordnet' : `${z.erledigt} von ${z.gesamt} erledigt · ${z.fortschritt} %`
   return (
     <li
       className="px-4 md:px-6 py-3 flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4"
@@ -315,7 +320,7 @@ function LernstandZeile({ zeile: z, ausBackend, letzte }: { zeile: ZeileDaten; a
       </div>
       <div className="lg:w-64 flex-shrink-0 lg:text-right">
         <div className="text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
-          {zahlen} · {z.fortschritt} %
+          {zahlen}
         </div>
         {ausBackend && (
           <div className="text-xs mt-1 truncate" style={{ color: z.naechstes ? 'var(--foreground)' : '#7A5C00' }}>

@@ -74,8 +74,10 @@ export function LehrplaenePage({ onCreateWorksheet, user }: Props) {
             <div className="text-sm font-medium mb-3 opacity-80">Lehrplan-Übersicht</div>
             <h2 className="font-display text-2xl md:text-3xl font-semibold leading-tight">Binnendifferenzierte Lehrpläne</h2>
             <p className="text-sm leading-relaxed mt-3 opacity-90">
-              Greifen Sie auf die verbindlichen Lehrpläne für Lager, Metall und Gastronomie zu. Alle Inhalte bilden die Niveaustufen T, A, F und B mit konkreten
-              Praxisbeispielen ab.
+              {fields.length === 0
+                ? 'Noch sind keine Lehrpläne hinterlegt.'
+                : `Greifen Sie auf ${fields.length === 1 ? 'den verbindlichen Lehrplan' : 'die verbindlichen Lehrpläne'} für ${fields.length === 1 ? 'das Berufsfeld' : 'die Berufsfelder'} ${aufzaehlung(fields.map((f) => `„${f}“`))} zu.`}{' '}
+              Alle Inhalte bilden die Niveaustufen T, A, F und B mit konkreten Praxisbeispielen ab.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-px rounded-lg overflow-hidden flex-shrink-0" style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}>
@@ -103,7 +105,7 @@ export function LehrplaenePage({ onCreateWorksheet, user }: Props) {
                   border: active ? '1px solid var(--primary)' : '1px solid var(--border)',
                 }}
               >
-                {field ?? 'Alle Berufsbilder'} <span className="ml-1 opacity-80">{count}</span>
+                {field ?? 'Alle Berufsfelder'} <span className="ml-1 opacity-80">{count}</span>
               </button>
             )
           })}
@@ -383,4 +385,10 @@ function LehrplanPreview({
       </div>
     </SlideOver>
   )
+}
+
+/** FE-46: "A", "A und B", "A, B und C" – the intro names the Berufsfelder that actually have a curriculum */
+function aufzaehlung(teile: readonly string[]): string {
+  if (teile.length <= 1) return teile[0] ?? ''
+  return `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`
 }

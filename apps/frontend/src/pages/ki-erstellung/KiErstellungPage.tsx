@@ -18,6 +18,7 @@ import {
   type ArbeitsblattResult,
   type LernzielInput,
 } from '@/lib/api'
+import { unterscheidbarerTitel } from '@/lib/arbeitsblattTitel'
 import { useBerufsfelder } from '@/lib/berufsfelder'
 import type { KiVorauswahl } from '@/lib/lehrplaene'
 import { toggleKeepOne, variantenLabel } from '@/lib/selection'
@@ -216,7 +217,7 @@ export function KiErstellungPage({ vorauswahl = null, onStand, vorgaben, benutze
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="ki-berufsbild" className={labelClass} style={{ color: 'var(--muted-foreground)' }}>
-                Berufsbild
+                Berufsfeld
               </label>
               <select
                 id="ki-berufsbild"
@@ -506,7 +507,7 @@ function GeneratedVariants({ scrollen = false, generated, results: generiert, pr
     setZustand(index, { art: 'speichert' })
     try {
       const blatt = await saveArbeitsblatt({
-        worksheet: result.worksheet,
+        worksheet: { ...result.worksheet, titel: unterscheidbarerTitel(result.worksheet, results.map((r) => r.worksheet)) },
         meta: result.meta,
         erstelltVon,
         elternId: elternIdRef.current,

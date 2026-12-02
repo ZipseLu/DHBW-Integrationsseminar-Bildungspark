@@ -61,8 +61,9 @@ export function WorksheetFilters({ filter, onChange, bausteine, ausbildungsbaust
         {aktionen}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 items-end">
-        <Auswahl id="filter-berufsbild" label="Berufsbild" value={filter.berufsbild} onChange={(berufsbild) => update({ berufsbild, ausbildungsbaustein: 'Alle' })}>
+      {/* FE-46: six columns only from xl – with the sidebar, lg is too narrow for "Ausbildungsbaustein" */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 items-end">
+        <Auswahl id="filter-berufsbild" label="Berufsfeld" value={filter.berufsbild} onChange={(berufsbild) => update({ berufsbild, ausbildungsbaustein: 'Alle' })}>
           {[ALLE_BERUFSBILDER, ...berufsfelder].map((b) => (
             <option key={b} value={b}>
               {b}
@@ -73,7 +74,7 @@ export function WorksheetFilters({ filter, onChange, bausteine, ausbildungsbaust
           <option value="Alle">Alle</option>
           {bausteine.map((b) => (
             <option key={b} value={b}>
-              BS {b}
+              Baustein {b}
             </option>
           ))}
         </Auswahl>
@@ -134,7 +135,7 @@ function Auswahl({ id, label, value, onChange, children }: { id: string; label: 
   const gesetzt = value !== 'Alle' && value !== ALLE_BERUFSBILDER
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>
+      <label htmlFor={id} className="block text-xs font-medium mb-1 truncate" style={{ color: 'var(--muted-foreground)' }}>
         {label}
       </label>
       <select

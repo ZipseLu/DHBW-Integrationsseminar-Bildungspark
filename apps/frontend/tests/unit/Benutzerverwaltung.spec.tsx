@@ -61,7 +61,7 @@ describe('Benutzerverwaltung mit Backend (FE-09)', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Konten werden geladen')
     expect(await screen.findByText('2 Konten · nur für Administratoren sichtbar')).toBeInTheDocument()
-    expect(screen.getAllByText('seit 2026-11-03')).toHaveLength(2)
+    expect(screen.getAllByText('seit 03.11.2026')).toHaveLength(2)
     expect(screen.getByText('ich')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Konto von Celine Hager löschen' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Konto von T. Neumann löschen' })).toBeInTheDocument()

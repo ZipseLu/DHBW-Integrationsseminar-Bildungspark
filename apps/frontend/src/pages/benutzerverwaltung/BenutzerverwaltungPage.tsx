@@ -3,7 +3,7 @@ import { Modal } from '@/components/Modal'
 import { ErrorNote, fieldLabelClass, inputStyle } from '@/components/Widgets'
 import { MIN_PASSWORT, ROLE_LABELS } from '@/data/constants'
 import { ROLE_COLORS, initialsOf } from '@/data/users'
-import { todayIso } from '@/lib/date'
+import { todayIso, formatDatum } from '@/lib/date'
 import { useBenutzer, type KontoAenderung, type KontoNeu } from '@/lib/benutzer'
 import type { StaffRole, StaffUser } from '@/types'
 
@@ -144,7 +144,7 @@ export function BenutzerverwaltungPage({ currentUser, users: beispielKonten, onC
                 </div>
                 {u.createdAt && (
                   <div className="text-xs font-mono flex-shrink-0" style={{ color: 'var(--muted-foreground)' }}>
-                    seit {u.createdAt}
+                    seit {formatDatum(u.createdAt)}
                   </div>
                 )}
                 <button

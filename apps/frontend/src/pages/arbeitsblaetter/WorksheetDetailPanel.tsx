@@ -54,7 +54,7 @@ export function WorksheetDetailPanel({ worksheet: w, tab, user, onTabChange, onC
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xs font-mono px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-                BS {w.baustein}
+                Baustein {w.baustein}
               </span>
               <span className="text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
                 {w.berufsbild}

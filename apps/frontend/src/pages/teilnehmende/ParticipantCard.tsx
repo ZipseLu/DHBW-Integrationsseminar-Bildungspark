@@ -8,6 +8,7 @@ import type { Lernstand, Zuordnung, ZuordnungStatus } from '@/lib/api'
 import type { StationsStand } from '@/lib/participants'
 import type { BerufStation, Participant } from '@/types'
 import { LernstandListe } from './LernstandListe'
+import { formatDatum } from '@/lib/date'
 
 const DONE_BG = '#D4EDDA'
 const DONE_TEXT = '#1A5C32'
@@ -47,7 +48,15 @@ export function ParticipantCard({ participant: p, expanded, onToggleExpand, onAs
   // FE-30: one source for all numbers – the learning progress from the backend if available
   const daten = lernstand ? lernstand.daten : undefined
   const balken = active ? stationsStand(active, daten, WORKSHEETS).fortschritt : p.progress
-  const erledigtText = lernstand ? `${anzahl.erledigt} von ${anzahl.gesamt} Arbeitsblättern erledigt` : active ? `${doneCount(active, WORKSHEETS)} Arbeitsblätter erledigt` : ''
+  // FE-46: no "0 von 0" – the list below the header already says that nothing is assigned yet
+  const ohneZuordnung = lernstand !== undefined && anzahl.gesamt === 0
+  const erledigtText = ohneZuordnung
+    ? ''
+    : lernstand
+      ? `${anzahl.erledigt} von ${anzahl.gesamt} Arbeitsblättern erledigt`
+      : active
+        ? `${doneCount(active, WORKSHEETS)} Arbeitsblätter erledigt`
+        : ''
 
   return (
     <article
@@ -56,24 +65,25 @@ export function ParticipantCard({ participant: p, expanded, onToggleExpand, onAs
       style={{ border: expanded ? '1.5px solid var(--primary)' : '1px solid var(--border)', backgroundColor: 'var(--card)' }}
     >
       <div className="px-4 py-3 flex items-center gap-4">
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[12rem]">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-mono font-medium">{p.id}</span>
             <LevelBadge level={p.level} />
             <span className="text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
-              zuletzt aktiv {p.lastActive}
+              zuletzt aktiv {formatDatum(p.lastActive)}
             </span>
           </div>
           {active && (
             <div className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
               Aktuell: <strong style={{ color: 'var(--foreground)' }}>{active.berufsbild}</strong>
-              <span className="ml-2">{erledigtText}</span>
+              {erledigtText && <span className="ml-2">{erledigtText}</span>}
               {naechstes && <span className="ml-2">· als Nächstes: {naechstes.arbeitsblatt.titel}</span>}
             </div>
           )}
         </div>
 
-        <div className="hidden lg:flex items-center gap-1.5" role="group" aria-label="Lernweg">
+        {/* FE-46: the chips only fit next to the text from xl on; below, "Details" shows the Lernweg */}
+        <div className="hidden xl:flex items-center gap-1.5 flex-shrink-0" role="group" aria-label="Lernweg">
           {p.berufsbilder.map((b, i) => (
             <div key={i} className="flex items-center gap-1.5">
               <StationChip station={b} />
@@ -116,7 +126,7 @@ export function ParticipantCard({ participant: p, expanded, onToggleExpand, onAs
         <div className="px-4 py-4 flex flex-col gap-4" style={{ borderTop: '1px solid var(--border)', backgroundColor: 'var(--background)' }}>
           <div>
             <div className="text-xs font-medium mb-3" style={{ color: 'var(--muted-foreground)' }}>
-              Lernweg – Berufsbilder
+              Lernweg – Berufsfelder
             </div>
             <ol className="flex flex-col gap-2">
               {p.berufsbilder.map((b, i) => (
@@ -143,7 +153,7 @@ export function ParticipantCard({ participant: p, expanded, onToggleExpand, onAs
                 label: 'Arbeitsblätter',
                 value: lernstand ? `${anzahl.erledigt} von ${anzahl.gesamt} erledigt` : `${p.berufsbilder.reduce((sum, b) => sum + doneCount(b, WORKSHEETS), 0)} erledigt`,
               },
-              { label: 'Zuletzt aktiv', value: p.lastActive },
+              { label: 'Zuletzt aktiv', value: formatDatum(p.lastActive) },
             ].map((s) => (
               <div key={s.label} className="rounded p-3 text-center" style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)' }}>
                 <div className="text-xs font-mono mb-1" style={{ color: 'var(--muted-foreground)' }}>
@@ -281,7 +291,7 @@ function ActiveWorksheets({ station, collapsed, onToggle }: { station: BerufStat
                 <div className="flex-1 min-w-0">
                   <span className="text-xs font-medium truncate block">{w.title}</span>
                   <span className="text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
-                    BS {w.baustein} · {w.ausbildungsbaustein}
+                    Baustein {w.baustein} · {w.ausbildungsbaustein}
                   </span>
                 </div>
                 {isDone && (
@@ -411,8 +421,8 @@ function TimelineEntry({ station: b, index, isLast, stand, naechster, onAbschlie
           <>
             <ProgressBar value={stand.fortschritt} label={`Fortschritt ${b.berufsbild}`} />
             <div className="flex items-center justify-between mt-1.5 text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
-              <span>Start: {b.startDate}</span>
-              <span>{b.endDate ? `Abschluss: ${b.endDate}` : `${stand.fortschritt} % erledigt`}</span>
+              <span>Start: {formatDatum(b.startDate) || '–'}</span>
+              <span>{b.endDate ? `Abschluss: ${formatDatum(b.endDate)}` : `${stand.fortschritt} % erledigt`}</span>
             </div>
             {list.length > 0 && (
               <button
@@ -442,7 +452,7 @@ function TimelineEntry({ station: b, index, isLast, stand, naechster, onAbschlie
                       <span className="flex-1 truncate">{w.titel}</span>
                       {w.baustein !== null && (
                         <span className="font-mono" style={{ color: 'var(--muted-foreground)', fontSize: 10 }}>
-                          BS {w.baustein}
+                          Baustein {w.baustein}
                         </span>
                       )}
                     </li>

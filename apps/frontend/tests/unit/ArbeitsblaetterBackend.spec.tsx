@@ -72,7 +72,7 @@ describe('Arbeitsblätter aus dem Backend', () => {
     renderPage()
     await screen.findByRole('article', { name: 'Lieferschein prüfen' })
 
-    fireEvent.change(screen.getByLabelText(/Berufsbild/i), { target: { value: 'Gastronomie & Hauswirtschaft' } })
+    fireEvent.change(screen.getByLabelText(/Berufsfeld/i), { target: { value: 'Gastronomie & Hauswirtschaft' } })
     expect(screen.getByRole('article', { name: 'Hände waschen' })).toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'Lieferschein prüfen' })).not.toBeInTheDocument()
   })
@@ -160,7 +160,7 @@ describe('Arbeitsblätter aus dem Backend', () => {
 describe('gespeicherteArbeitsblaetter (Hilfsfunktionen)', () => {
   it('lässt den Filterwert "Alle" für Ausbildungsbausteine weg', () => {
     const filter = pageFilterToBackendFilter({
-      berufsbild: 'Alle Berufsbilder',
+      berufsbild: 'Alle Berufsfelder',
       baustein: 'Alle',
       ausbildungsbaustein: 'Alle',
       niveau: 'Alle',

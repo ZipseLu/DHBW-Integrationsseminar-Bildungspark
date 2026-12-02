@@ -1,6 +1,7 @@
 import { FORMAT_BADGE_COLORS, LEVEL_STYLES, formatOption, niveausOf } from '@/data/constants'
 import { AktionsMenue } from '@/components/AktionsMenue'
 import type { Worksheet } from '@/types'
+import { formatDatum } from '@/lib/date'
 
 type Props = {
   worksheet: Worksheet
@@ -41,8 +42,8 @@ export function WorksheetCard({
     >
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-3">
         <div className="flex-shrink-0 flex flex-col items-center justify-center rounded px-2 py-1 text-center" style={{ backgroundColor: 'var(--muted)', minWidth: 44 }}>
-          <span className="text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
-            BS
+          <span className="font-mono" style={{ color: 'var(--muted-foreground)', fontSize: 10 }}>
+            Baustein
           </span>
           <span className="text-sm font-mono font-bold" style={{ color: 'var(--foreground)' }}>
             {w.baustein}
@@ -71,7 +72,7 @@ export function WorksheetCard({
             <span className="font-mono">{w.createdBy}</span>
             <span style={{ opacity: 0.4 }}>·</span>
             <span className="font-mono" title={geaendertVon ? `Zuletzt geändert von ${geaendertVon}` : undefined}>
-              {w.date}
+              {formatDatum(w.date)}
             </span>
           </div>
           <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">

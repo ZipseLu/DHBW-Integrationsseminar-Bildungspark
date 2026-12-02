@@ -265,6 +265,6 @@ describe('Liste der hochgeladenen Dokumente (FE-05)', () => {
 
     fireEvent.click(within(liste).getByRole('button', { name: 'Hygiene.docx mit KI anpassen' }))
     expect(await screen.findByText(/Vorlage „Hygiene.docx“ übernommen/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Berufsbild/)).toHaveValue('Gastronomie & Hauswirtschaft')
+    expect(screen.getByLabelText(/Berufsfeld/)).toHaveValue('Gastronomie & Hauswirtschaft')
   })
 })

@@ -248,7 +248,7 @@ describe('Lehrpläne', () => {
     fireEvent.click(within(card).getByRole('button', { name: '✦ Arbeitsblatt daraus erstellen' }))
 
     expect(screen.getByRole('heading', { level: 1, name: 'KI-Erstellung' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Berufsbild')).toHaveValue('Gastronomie & Hauswirtschaft')
+    expect(screen.getByLabelText('Berufsfeld')).toHaveValue('Gastronomie & Hauswirtschaft')
   })
 })
 
