@@ -53,7 +53,8 @@ export function createApp() {
 
   app.use('/api/health', healthRouter)
   // Login (BE-01) – vor der Token-Prüfung, damit die Anmeldung auch mit einem abgelaufenen
-  // Token im Browser klappt; GET /api/auth/me prüft das Token selbst.
+  // Token im Browser klappt; GET /api/auth/me und PUT /api/auth/passwort (FE-45) prüfen
+  // das Token in der Route selbst.
   app.use('/api/auth', createAuthRouter())
   // BE-06: from here on every route requires a valid Bearer token – without a token or
   // with an invalid one the answer is 401. A valid token sets req.benutzer = { id, rolle, name };

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
+import { getAuthToken, setAbmeldeHandler, setAuthToken } from '@/lib/api'
 import { DEFAULT_SETTINGS, loadSettings, mischeEinstellungen } from '@/lib/settings'
 
 /**
@@ -47,6 +48,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  setAbmeldeHandler(null)
+  setAuthToken(null)
   vi.unstubAllGlobals()
   document.documentElement.removeAttribute('style')
 })
@@ -184,5 +187,84 @@ describe('Meldung, wenn das Konto nicht erreichbar ist (FE-39)', () => {
     expect(screen.getByText('✓ Gespeichert')).toBeInTheDocument()
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/einstellungen'), expect.objectContaining({ method: 'PUT' })))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('Eigenes Passwort ändern (FE-45)', () => {
+  type PasswortPut = { url: string; body: { altesPasswort?: string; neuesPasswort?: string } }
+
+  function stubPasswort(status = 200, antwortBody: unknown = { ok: true, message: 'Das Passwort wurde geändert.' }): PasswortPut[] {
+    const puts: PasswortPut[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/auth/passwort' && init?.method === 'PUT') {
+          puts.push({ url, body: JSON.parse(String(init.body)) as PasswortPut['body'] })
+          return antwort(antwortBody, status)
+        }
+        if (url.startsWith('/api/einstellungen')) return antwort({ einstellungen: null })
+        return antwort({ anzahl: 0, lernziele: [] })
+      }),
+    )
+    return puts
+  }
+
+  function felderFuellen(alt: string, neu: string, wiederholung = neu) {
+    fireEvent.change(screen.getByLabelText('Aktuelles Passwort'), { target: { value: alt } })
+    fireEvent.change(screen.getByLabelText('Neues Passwort (mindestens 8 Zeichen)'), { target: { value: neu } })
+    fireEvent.change(screen.getByLabelText('Neues Passwort wiederholen'), { target: { value: wiederholung } })
+  }
+
+  it('schickt das Formular per PUT und leert die Felder nach dem Erfolg', async () => {
+    const puts = stubPasswort()
+    setAuthToken('token-passwort')
+    einstellungenOeffnen()
+    felderFuellen('altung', 'neues-passwort')
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0].body).toEqual({ altesPasswort: 'altung', neuesPasswort: 'neues-passwort' })
+    expect(await screen.findByRole('status')).toHaveTextContent('Passwort geändert')
+    expect(screen.getByLabelText('Aktuelles Passwort')).toHaveValue('')
+  })
+
+  it('meldet ein falsches altes Passwort verständlich, ohne abzumelden', async () => {
+    const abmelden = vi.fn()
+    setAbmeldeHandler(abmelden)
+    setAuthToken('token-passwort')
+    stubPasswort(401, { error: 'unauthorized', code: 'altes_passwort_falsch', message: 'Das aktuelle Passwort ist falsch.' })
+    einstellungenOeffnen()
+    felderFuellen('falsch-alt', 'neues-passwort')
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Das aktuelle Passwort ist falsch. Sie bleiben angemeldet.')
+    expect(screen.getByLabelText('Aktuelles Passwort')).toHaveAttribute('aria-describedby', 'konto-passwort-fehler')
+    expect(screen.getByLabelText('Neues Passwort (mindestens 8 Zeichen)')).toHaveAttribute('aria-describedby', 'konto-passwort-fehler')
+    expect(abmelden).not.toHaveBeenCalled()
+    expect(getAuthToken()).toBe('token-passwort')
+  })
+
+  it('verlangt ein neues Passwort, das sich vom aktuellen unterscheidet', async () => {
+    const puts = stubPasswort()
+    einstellungenOeffnen()
+    felderFuellen('gleiches-passwort', 'gleiches-passwort')
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('muss sich vom aktuellen Passwort unterscheiden')
+    expect(puts).toHaveLength(0)
+  })
+
+  it('prüft Länge und Wiederholung schon im Formular', async () => {
+    const puts = stubPasswort()
+    einstellungenOeffnen()
+    felderFuellen('altung', 'kurz')
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('mindestens 8 Zeichen')
+
+    felderFuellen('altung', 'neues-passwort', 'anderes-passwort')
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wiederholung stimmt nicht')
+    expect(puts).toHaveLength(0)
   })
 })

@@ -156,7 +156,9 @@ docker compose exec backend npm run db:seed -- --reset
 ```
 
 Seit BE-06/FE-08 startet die Anwendung mit der **Login-Maske** – ohne Konto lässt sie sich nicht mehr benutzen.
-Mit einem der vier Konten und dem Startpasswort anmelden.
+Mit einem der vier Konten und dem Startpasswort anmelden; Beispielkonten siehe
+[docs/anmeldung-api.md, „Konten zum Ausprobieren“](docs/anmeldung-api.md#konten-zum-ausprobieren).
+Das eigene Passwort kann danach unter **Einstellungen → Mein Konto** selbst geändert werden (FE-45, `PUT /api/auth/passwort`).
 
 **Passwort unbekannt?** Wurden die Konten mit einem älteren Seed angelegt (vor OPS-07 gab es ein Zufallspasswort),
 ein neues Passwort setzen – ohne die Daten zu löschen:

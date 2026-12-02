@@ -115,6 +115,11 @@ Stand: 30.10.2026 · Verantwortlich: QS-Tandem Celine Hager und Sinan Oturucu ·
 | TF-09-01 | Darstellung ändern | Standard | Kann | – | 1. Einstellungen: Dunkelmodus und Akzentfarbe ändern<br>2. „Einstellungen speichern“<br>3. Seite neu laden | Änderung sofort sichtbar und nach Neuladen erhalten | jetzt | Unit-Test (Seiten.spec) |
 | TF-09-02 | Standard-Berufsfeld | Standard | Kann | – | 1. Standard-Berufsfeld ändern, speichern<br>2. Teilnehmende: neues Profil anlegen | Das gewählte Berufsfeld ist vorausgewählt | jetzt | nein |
 | TF-09-03 | Zu kurzes Passwort | Fehler (4a) | Kann | – | 1. Neues Passwort mit 5 Zeichen eingeben, speichern | Meldung „mindestens 8 Zeichen“; nichts geändert | jetzt | Unit-Test (Seiten.spec) |
+| TF-09-04 | Eigenes Passwort ändern (FE-45) | Standard | Soll | Angemeldet | 1. Einstellungen → Mein Konto<br>2. Altes und neues Passwort sowie Wiederholung eingeben<br>3. „Passwort ändern“ klicken | Meldung „Passwort geändert“; Anmeldung nur noch mit dem neuen Passwort | FE-45 | Unit-Test (Einstellungen.spec) + Integration (auth-routes.test.js) |
+| TF-09-05 | Falsches altes Passwort (FE-45) | Fehler (4a) | Muss | Angemeldet | 1. Falsches altes Passwort eingeben<br>2. „Passwort ändern“ klicken | Meldung „Das aktuelle Passwort ist falsch. Sie bleiben angemeldet.“; Sitzung bleibt, Passwort unverändert | FE-45 | Unit-Test (Einstellungen.spec, apiClient.spec) + Integration |
+| TF-09-06 | Wiederholung stimmt nicht (FE-45) | Fehler (4a) | Muss | Angemeldet | 1. Neues Passwort und abweichende Wiederholung eingeben<br>2. „Passwort ändern“ klicken | Meldung zur Wiederholung; nichts gespeichert | FE-45 | Unit-Test (Einstellungen.spec) |
+| TF-09-07 | Token läuft beim Passwortändern ab (FE-45/FE-08) | Fehler (4a) | Muss | Angemeldet, Formular offen | 1. Token läuft ab<br>2. „Passwort ändern“ klicken | Login-Maske mit Hinweis auf abgelaufene Anmeldung; nicht „Sie bleiben angemeldet“ | FE-45 | Unit-Test (Anmeldung.spec, apiClient.spec) |
+| TF-09-08 | Neues Passwort = aktuelles Passwort (FE-45) | Fehler (4a) | Kann | Angemeldet | 1. Gleiches Passwort als neues eingeben<br>2. „Passwort ändern“ klicken | Meldung, dass sich das neue Passwort unterscheiden muss; nichts geändert | FE-45 | Unit-Test (Einstellungen.spec) |
 
 ## UC-10: Mitarbeiter-Zugänge verwalten
 

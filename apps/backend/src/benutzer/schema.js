@@ -15,14 +15,15 @@ const email = z.preprocess(
   (value) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
   z.string().max(255).email('ist keine gültige E-Mail-Adresse'),
 )
-const passwort = z.string().min(MIN_PASSWORT, `muss mindestens ${MIN_PASSWORT} Zeichen haben`).max(200)
+/** Shared rule for new passwords (also used when changing your own password, FE-45) */
+export const PasswortSchema = z.string().min(MIN_PASSWORT, `muss mindestens ${MIN_PASSWORT} Zeichen haben`).max(200)
 
 /** Body of POST /api/benutzer */
 export const CreateSchema = z.strictObject({
   name,
   email,
   rolle: z.enum(ROLLEN).default('dozent'),
-  passwort,
+  passwort: PasswortSchema,
 })
 
 /** Body of PATCH /api/benutzer/:id – at least one field */
@@ -31,6 +32,6 @@ export const PatchSchema = z
     name: name.optional(),
     email: email.optional(),
     rolle: z.enum(ROLLEN).optional(),
-    passwort: passwort.optional(),
+    passwort: PasswortSchema.optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), { message: 'Mindestens eines der Felder name, email, rolle oder passwort angeben' })

@@ -52,6 +52,12 @@ export async function findForLogin(email) {
   return row ? { ...toApi(row), passwortHash: row.password_hash } : null
 }
 
+/** Only for changing your own password (FE-45): account by token ID including the hash */
+export async function findForPasswortAenderung(id) {
+  const row = await queryOne(`SELECT ${SPALTEN}, password_hash FROM users WHERE id = ?`, [id])
+  return row ? { ...toApi(row), passwortHash: row.password_hash } : null
+}
+
 export async function count() {
   const row = await queryOne('SELECT COUNT(*) AS anzahl FROM users')
   return Number(row?.anzahl ?? 0)

@@ -103,6 +103,57 @@ describe.skipIf(!hasDb)('Anmeldung (MySQL)', () => {
     })
   })
 
+  describe('PUT /api/auth/passwort (FE-45)', () => {
+    it('ändert nur das eigene Passwort – danach gilt das neue beim Anmelden', async () => {
+      await anlegen(ADMIN)
+      await anlegen(DOZENT)
+      const { token } = await anmelden(DOZENT)
+      const response = await request(app)
+        .put('/api/auth/passwort')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ altesPasswort: DOZENT.passwort, neuesPasswort: 'gaanz-neues-passwort' })
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({ ok: true, message: 'Das Passwort wurde geändert.' })
+      expect(response.body.benutzer).toBeUndefined()
+
+      expect((await request(app).post('/api/auth/login').send({ email: DOZENT.email, passwort: DOZENT.passwort })).status).toBe(401)
+      expect((await anmelden({ email: DOZENT.email, passwort: 'gaanz-neues-passwort' })).benutzer.email).toBe(DOZENT.email)
+      // Das Konto der anderen Person bleibt unverändert – der Body nennt kein Konto.
+      expect((await anmelden(ADMIN)).benutzer.email).toBe(ADMIN.email)
+    })
+
+    it('lehnt ein falsches altes Passwort mit 401 ab, ohne die Sitzung zu beenden', async () => {
+      await anlegen(DOZENT)
+      const { token } = await anmelden(DOZENT)
+      const response = await request(app)
+        .put('/api/auth/passwort')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ altesPasswort: 'falsches-alt', neuesPasswort: 'gaanz-neues-passwort' })
+
+      expect(response.status).toBe(401)
+      expect(response.body).toEqual({ error: 'unauthorized', code: 'altes_passwort_falsch', message: 'Das aktuelle Passwort ist falsch.' })
+      expect(response.headers['www-authenticate']).toBeUndefined()
+      expect((await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`)).status).toBe(200)
+      expect((await request(app).post('/api/auth/login').send({ email: DOZENT.email, passwort: 'gaanz-neues-passwort' })).status).toBe(401)
+      expect((await anmelden(DOZENT)).benutzer.email).toBe(DOZENT.email)
+    })
+
+    it('prüft die Mindestlänge vor dem Schreiben', async () => {
+      await anlegen(DOZENT)
+      const { token } = await anmelden(DOZENT)
+      const response = await request(app)
+        .put('/api/auth/passwort')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ altesPasswort: DOZENT.passwort, neuesPasswort: 'kurz' })
+
+      expect(response.status).toBe(400)
+      expect(response.body.error).toBe('validation_error')
+      expect(response.body.message).toMatch(/mindestens 8 Zeichen/)
+      expect((await anmelden(DOZENT)).benutzer.email).toBe(DOZENT.email)
+    })
+  })
+
   describe('Rollen in der Benutzerverwaltung (BE-03)', () => {
     it('Admin darf die Konten sehen, Dozent bekommt 403', async () => {
       await anlegen(ADMIN)

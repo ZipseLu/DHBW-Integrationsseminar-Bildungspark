@@ -35,6 +35,17 @@ function stubBackend() {
         if (auth === 'Bearer token-d1') return json({ benutzer: KONTEN['dozent@test.example'] })
         return json({ error: 'unauthorized', code: 'token_abgelaufen', message: 'Die Anmeldung ist abgelaufen' }, 401)
       }
+      // FE-45: a wrong old password is a 401 *about the password*, not about the token
+      if (url === '/api/auth/passwort' && init.method === 'PUT') {
+        if (auth !== 'Bearer token-d1') {
+          return json({ error: 'unauthorized', code: 'token_abgelaufen', message: 'Die Anmeldung ist abgelaufen' }, 401)
+        }
+        const { altesPasswort } = JSON.parse(String(init.body)) as { altesPasswort: string }
+        if (altesPasswort !== 'richtig-geheim') {
+          return json({ error: 'unauthorized', code: 'altes_passwort_falsch', message: 'Das aktuelle Passwort ist falsch.' }, 401)
+        }
+        return json({ ok: true, message: 'Das Passwort wurde geändert.' })
+      }
       // The pages of the app need no real data here
       return json({ anzahl: 0, lernziele: [] })
     }),
@@ -121,6 +132,45 @@ describe('Anmeldung (FE-08)', () => {
 
     expect(await screen.findByRole('form', { name: 'Anmeldung' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(HINWEIS_ABGELAUFEN)
+    expect(getAuthToken()).toBeNull()
+  })
+
+  it('bleibt nach einem falschen alten Passwort angemeldet (FE-45 nach FE-08)', async () => {
+    stubBackend()
+    render(<Anmeldung />)
+    anmelden('dozent@test.example', 'richtig-geheim')
+
+    const nav = await navigation()
+    fireEvent.click(within(nav).getByRole('button', { name: /Einstellungen/ }))
+    fireEvent.change(await screen.findByLabelText('Aktuelles Passwort'), { target: { value: 'falsch-alt' } })
+    fireEvent.change(screen.getByLabelText('Neues Passwort (mindestens 8 Zeichen)'), { target: { value: 'neues-passwort' } })
+    fireEvent.change(screen.getByLabelText('Neues Passwort wiederholen'), { target: { value: 'neues-passwort' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Das aktuelle Passwort ist falsch. Sie bleiben angemeldet.')
+    expect(screen.queryByRole('form', { name: 'Anmeldung' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abmelden' })).toBeInTheDocument()
+    expect(getAuthToken()).toBe('token-d1')
+  })
+
+  it('führt bei abgelaufenem Token im Passwortformular zur Login-Maske (FE-45 nach FE-08)', async () => {
+    stubBackend()
+    render(<Anmeldung />)
+    anmelden('dozent@test.example', 'richtig-geheim')
+
+    const nav = await navigation()
+    fireEvent.click(within(nav).getByRole('button', { name: /Einstellungen/ }))
+    fireEvent.change(await screen.findByLabelText('Aktuelles Passwort'), { target: { value: 'richtung' } })
+    fireEvent.change(screen.getByLabelText('Neues Passwort (mindestens 8 Zeichen)'), { target: { value: 'neues-passwort' } })
+    fireEvent.change(screen.getByLabelText('Neues Passwort wiederholen'), { target: { value: 'neues-passwort' } })
+
+    // Das Token läuft ab, während das Formular offen ist – dann gilt die normale 401-Behandlung.
+    setAuthToken('token-abgelaufen')
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+
+    expect(await screen.findByRole('form', { name: 'Anmeldung' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(HINWEIS_ABGELAUFEN)
+    expect(screen.queryByText(/Sie bleiben angemeldet/)).not.toBeInTheDocument()
     expect(getAuthToken()).toBeNull()
   })
 })

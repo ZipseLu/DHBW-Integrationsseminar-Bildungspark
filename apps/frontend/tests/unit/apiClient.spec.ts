@@ -4,6 +4,7 @@ vi.mock('file-saver', () => ({ saveAs: vi.fn() }))
 import { saveAs } from 'file-saver'
 import {
   ApiError,
+  aenderePasswort,
   apiFetch,
   fuerLehrkraefte,
   deleteArbeitsblatt,
@@ -316,6 +317,50 @@ describe('Anmeldung (/api/auth, BE-01)', () => {
     expect(await fetchAktuellesKonto()).toEqual(KONTO)
     expect(aufruf().url).toBe('/api/auth/me')
     expect(authHeader()).toBe('Bearer token-3')
+  })
+
+  it('aenderePasswort schickt das eigene Passwort per PUT mit Token', async () => {
+    setAuthToken('token-passwort')
+    antworte(json({ ok: true, message: 'Das Passwort wurde geändert.' }))
+
+    await aenderePasswort('altung', 'neues-passwort')
+
+    expect(aufruf().url).toBe('/api/auth/passwort')
+    expect(aufruf().init.method).toBe('PUT')
+    expect(JSON.parse(String(aufruf().init.body))).toEqual({ altesPasswort: 'altung', neuesPasswort: 'neues-passwort' })
+    expect(authHeader()).toBe('Bearer token-passwort')
+  })
+
+  it('aenderePasswort bleibt bei 401 nur für ein falsches altes Passwort angemeldet (FE-45)', async () => {
+    const handler = vi.fn()
+    setAbmeldeHandler(handler)
+    setAuthToken('token-passwort')
+    antworte(json({ error: 'unauthorized', code: 'altes_passwort_falsch', message: 'Das aktuelle Passwort ist falsch.' }, 401))
+
+    await expect(aenderePasswort('falsch', 'neues-passwort')).rejects.toMatchObject({
+      status: 401,
+      code: 'unauthorized',
+      grund: 'altes_passwort_falsch',
+      message: 'Das aktuelle Passwort ist falsch.',
+    })
+    expect(handler).not.toHaveBeenCalled()
+    expect(getAuthToken()).toBe('token-passwort')
+    expect(sessionStorage.getItem('bildungspark.anmeldung')).toBe('token-passwort')
+  })
+
+  it('aenderePasswort meldet bei abgelaufenem Token ab (FE-45 nach FE-08)', async () => {
+    const handler = vi.fn()
+    setAbmeldeHandler(handler)
+    setAuthToken('abgelaufen')
+    antworte(json({ error: 'unauthorized', code: 'token_abgelaufen', message: 'Die Anmeldung ist abgelaufen – bitte neu anmelden' }, 401))
+
+    await expect(aenderePasswort('altung', 'neues-passwort')).rejects.toMatchObject({
+      status: 401,
+      grund: 'token_abgelaufen',
+    })
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(getAuthToken()).toBeNull()
+    expect(sessionStorage.getItem('bildungspark.anmeldung')).toBeNull()
   })
 
   it('logout verwirft das Token', async () => {

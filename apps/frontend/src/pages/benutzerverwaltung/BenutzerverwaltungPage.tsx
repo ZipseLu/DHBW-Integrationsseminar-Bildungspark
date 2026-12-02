@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Modal } from '@/components/Modal'
 import { ErrorNote, fieldLabelClass, inputStyle } from '@/components/Widgets'
-import { ROLE_LABELS } from '@/data/constants'
+import { MIN_PASSWORT, ROLE_LABELS } from '@/data/constants'
 import { ROLE_COLORS, initialsOf } from '@/data/users'
 import { todayIso } from '@/lib/date'
 import { useBenutzer, type KontoAenderung, type KontoNeu } from '@/lib/benutzer'
@@ -15,7 +15,6 @@ type Props = {
 }
 
 const ROLES: readonly StaffRole[] = ['admin', 'dozent', 'assistent']
-const MIN_PASSWORT = 8
 
 /** Dialog state: closed, new account or editing an existing one */
 type DialogState = { art: 'zu' } | { art: 'neu' } | { art: 'bearbeiten'; user: StaffUser }
