@@ -39,7 +39,7 @@ export function WorksheetCard({
       aria-label={w.title}
       style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)' }}
     >
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-3">
         <div className="flex-shrink-0 flex flex-col items-center justify-center rounded px-2 py-1 text-center" style={{ backgroundColor: 'var(--muted)', minWidth: 44 }}>
           <span className="text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
             BS
@@ -49,7 +49,7 @@ export function WorksheetCard({
           </span>
         </div>
 
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[10rem]">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-semibold">{w.ausbildungsbaustein}</span>
             <span className="text-xs" style={{ color: 'var(--muted-foreground)' }} aria-hidden="true">
@@ -95,7 +95,7 @@ export function WorksheetCard({
           </div>
         </div>
 
-        <div className="flex gap-1.5 flex-shrink-0 items-center">
+        <div className="flex gap-1.5 flex-shrink-0 items-center ml-auto sm:ml-0">
           <button
             type="button"
             onClick={onToggleFavorite}

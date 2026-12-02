@@ -47,16 +47,16 @@ export function PersonaUebersicht({ participants }: { participants: readonly Par
                 aria-expanded={istOffen}
                 aria-controls={`personas-${level}`}
                 onClick={() => umschalten(level)}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:opacity-90"
+                className="w-full flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-left transition-colors hover:opacity-90"
                 style={{ backgroundColor: istOffen ? s.bg : 'var(--muted)' }}
               >
                 <span className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0" style={{ backgroundColor: s.text, color: 'white' }}>
                   {level}
                 </span>
-                <span className="text-sm font-semibold w-28 flex-shrink-0" style={{ color: istOffen ? s.text : 'var(--foreground)' }}>
+                <span className="text-sm font-semibold lg:w-28 flex-shrink-0" style={{ color: istOffen ? s.text : 'var(--foreground)' }}>
                   {s.label}
                 </span>
-                <span className="text-xs leading-snug flex-1" style={{ color: istOffen ? s.text : 'var(--muted-foreground)' }}>
+                <span className="hidden lg:block text-xs leading-snug flex-1" style={{ color: istOffen ? s.text : 'var(--muted-foreground)' }}>
                   {s.beschreibung}
                 </span>
                 <span className="text-xs px-2 py-0.5 rounded-full flex-shrink-0" style={{ backgroundColor: s.bg, color: s.text }}>
@@ -64,7 +64,7 @@ export function PersonaUebersicht({ participants }: { participants: readonly Par
                 </span>
                 <span
                   aria-hidden="true"
-                  className="text-xs flex-shrink-0"
+                  className="text-xs flex-shrink-0 ml-auto lg:ml-0"
                   style={{ display: 'inline-block', transform: istOffen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s', color: istOffen ? s.text : 'var(--foreground)' }}
                 >
                   ▾

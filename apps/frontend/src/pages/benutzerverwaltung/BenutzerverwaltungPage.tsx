@@ -118,7 +118,7 @@ export function BenutzerverwaltungPage({ currentUser, users: beispielKonten, onC
             const rc = ROLE_COLORS[u.role]
             const isSelf = istGleichesKonto(u, currentUser)
             return (
-              <li key={u.id} className="px-6 py-4 flex items-center gap-4 flex-wrap" style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border)' }}>
+              <li key={u.id} className="px-4 md:px-6 py-4 flex items-center gap-x-4 gap-y-2 flex-wrap" style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border)' }}>
                 <div
                   className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-mono font-bold flex-shrink-0"
                   style={{ backgroundColor: 'var(--primary)', color: 'white' }}
@@ -126,7 +126,7 @@ export function BenutzerverwaltungPage({ currentUser, users: beispielKonten, onC
                 >
                   {u.initials}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-[11rem]">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-medium">{u.name}</span>
                     {isSelf && (
@@ -138,7 +138,7 @@ export function BenutzerverwaltungPage({ currentUser, users: beispielKonten, onC
                       {ROLE_LABELS[u.role]}
                     </span>
                   </div>
-                  <div className="text-xs font-mono mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
+                  <div className="text-xs font-mono mt-0.5 break-all" style={{ color: 'var(--muted-foreground)' }}>
                     {u.email}
                   </div>
                 </div>

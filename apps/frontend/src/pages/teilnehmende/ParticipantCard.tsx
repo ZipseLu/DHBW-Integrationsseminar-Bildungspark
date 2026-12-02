@@ -239,7 +239,7 @@ function ActiveWorksheets({ station, collapsed, onToggle }: { station: BerufStat
         type="button"
         aria-expanded={!collapsed}
         onClick={onToggle}
-        className="w-full px-4 pt-3 pb-2 text-xs font-medium flex items-center gap-2 hover:opacity-80 transition-opacity text-left"
+        className="w-full px-4 pt-3 pb-2 text-xs font-medium flex flex-wrap items-center gap-2 hover:opacity-80 transition-opacity text-left"
         style={{ color: 'var(--muted-foreground)' }}
       >
         <span>Arbeitsblätter</span>

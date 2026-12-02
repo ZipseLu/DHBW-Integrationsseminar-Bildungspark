@@ -69,10 +69,10 @@ export function LehrplaenePage({ onCreateWorksheet, user }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <section className="rounded-lg overflow-hidden" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }} aria-label="Lehrplan-Übersicht">
-        <div className="p-7 flex items-start justify-between gap-8">
+        <div className="p-5 md:p-7 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5 lg:gap-8">
           <div className="max-w-2xl">
             <div className="text-sm font-medium mb-3 opacity-80">Lehrplan-Übersicht</div>
-            <h2 className="font-display text-3xl font-semibold leading-tight">Binnendifferenzierte Lehrpläne</h2>
+            <h2 className="font-display text-2xl md:text-3xl font-semibold leading-tight">Binnendifferenzierte Lehrpläne</h2>
             <p className="text-sm leading-relaxed mt-3 opacity-90">
               Greifen Sie auf die verbindlichen Lehrpläne für Lager, Metall und Gastronomie zu. Alle Inhalte bilden die Niveaustufen T, A, F und B mit konkreten
               Praxisbeispielen ab.
@@ -108,7 +108,7 @@ export function LehrplaenePage({ onCreateWorksheet, user }: Props) {
             )
           })}
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
           {darfHinzufuegen && (
             <button
               type="button"
@@ -122,7 +122,7 @@ export function LehrplaenePage({ onCreateWorksheet, user }: Props) {
               + Lehrplan hinzufügen
             </button>
           )}
-          <div className="relative w-72 flex-shrink-0">
+          <div className="relative flex-1 min-w-0 md:flex-none md:w-72">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: 'var(--muted-foreground)' }} aria-hidden="true">
               ⌕
             </span>
@@ -147,7 +147,7 @@ export function LehrplaenePage({ onCreateWorksheet, user }: Props) {
           : `${lernzielCount} Beispiel-Lernziele – die vollständigen Lehrpläne sind noch nicht eingespielt`}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {visible.map((doc) => (
           <LehrplanCard
             key={doc.id}
@@ -226,7 +226,7 @@ function LehrplanCard({ doc, onPreview, onDownload, onCreate }: { doc: LehrplanD
           {field.mark}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-x-3 gap-y-1 flex-wrap">
             <span className="text-xs font-mono font-medium px-1.5 py-0.5 rounded" style={{ color: field.color, backgroundColor: field.bg }}>
               {doc.berufsfeld} · {bausteinLabel(doc)}
             </span>
