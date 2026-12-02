@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest'
-import { readFile } from 'node:fs/promises'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MIGRATIONS_DIR, listMigrationFiles, splitStatements } from '../../src/db/migrate.js'
+import { MIGRATIONS_DIR, applyMigrations, istBereitsVorhanden, listMigrationFiles, splitStatements } from '../../src/db/migrate.js'
 
 describe('splitStatements', () => {
   it('trennt an Semikolons und entfernt Kommentarzeilen', () => {
@@ -42,5 +43,91 @@ describe('Migrationsdateien', () => {
         if (/^DROP TABLE/i.test(statement)) expect(statement).toMatch(/DROP TABLE IF EXISTS/i)
       }
     }
+  })
+})
+
+/** MySQL error as mysql2 reports it */
+function mysqlFehler(code, errno, message) {
+  return Object.assign(new Error(message), { code, errno })
+}
+
+/**
+ * Fake connection: remembers every statement and throws the error given for a statement
+ * that starts with one of the keys of `fehler`.
+ */
+function fakeVerbindung({ erledigt = [], fehler = {} } = {}) {
+  const ausgefuehrt = []
+  const eingetragen = []
+  return {
+    ausgefuehrt,
+    eingetragen,
+    async query(sql, params) {
+      if (sql.startsWith('SELECT GET_LOCK')) return [[{ ok: 1 }]]
+      if (sql.startsWith('SELECT name FROM schema_migrations')) return [erledigt.map((name) => ({ name }))]
+      if (sql.startsWith('INSERT INTO schema_migrations')) {
+        eingetragen.push(params[0])
+        return [{}]
+      }
+      if (sql.startsWith('CREATE TABLE IF NOT EXISTS schema_migrations') || sql.startsWith('SELECT RELEASE_LOCK')) return [{}]
+      ausgefuehrt.push(sql)
+      const treffer = Object.keys(fehler).find((anfang) => sql.startsWith(anfang))
+      if (treffer) throw fehler[treffer]
+      return [{}]
+    },
+  }
+}
+
+describe('applyMigrations (BE-20)', () => {
+  let dir
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'bp-migrate-'))
+    await writeFile(join(dir, '001_basis.sql'), 'CREATE TABLE IF NOT EXISTS a (id INT);\n')
+    await writeFile(join(dir, '002_spalte.sql'), 'ALTER TABLE a ADD COLUMN b INT;\nALTER TABLE a ADD INDEX idx_b (b);\n')
+    await writeFile(join(dir, '003_danach.sql'), 'CREATE TABLE IF NOT EXISTS c (id INT);\n')
+  })
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('wertet eine schon vorhandene Spalte als erledigt, trägt die Migration ein und macht weiter', async () => {
+    const verbindung = fakeVerbindung({
+      erledigt: ['001_basis.sql'],
+      fehler: { 'ALTER TABLE a ADD COLUMN': mysqlFehler('ER_DUP_FIELDNAME', 1060, "Duplicate column name 'b'") },
+    })
+    const meldungen = []
+
+    const ergebnis = await applyMigrations(verbindung, { dir, log: (text) => meldungen.push(text) })
+
+    expect(ergebnis.applied).toEqual(['002_spalte.sql', '003_danach.sql'])
+    expect(ergebnis.skipped).toEqual(['001_basis.sql'])
+    expect(ergebnis.uebersprungeneSchritte).toEqual(['002_spalte.sql: ALTER TABLE a ADD COLUMN b INT'])
+    // The index in the same file still runs, and the later migration as well
+    expect(verbindung.ausgefuehrt).toEqual(['ALTER TABLE a ADD COLUMN b INT', 'ALTER TABLE a ADD INDEX idx_b (b)', 'CREATE TABLE IF NOT EXISTS c (id INT)'])
+    expect(verbindung.eingetragen).toEqual(['002_spalte.sql', '003_danach.sql'])
+    expect(meldungen.some((m) => m.includes('übersprungen, existiert schon (ER_DUP_FIELDNAME)') && m.includes('002_spalte.sql'))).toBe(true)
+  })
+
+  it('bricht bei anderen Fehlern weiter ab und trägt nichts ein', async () => {
+    const verbindung = fakeVerbindung({
+      erledigt: ['001_basis.sql'],
+      fehler: { 'ALTER TABLE a ADD COLUMN': mysqlFehler('ER_NO_SUCH_TABLE', 1146, "Table 'a' doesn't exist") },
+    })
+
+    await expect(applyMigrations(verbindung, { dir })).rejects.toMatchObject({
+      code: 'ER_NO_SUCH_TABLE',
+      message: expect.stringContaining('Migration 002_spalte.sql fehlgeschlagen'),
+    })
+    expect(verbindung.eingetragen).toEqual([])
+    expect(verbindung.ausgefuehrt).not.toContain('CREATE TABLE IF NOT EXISTS c (id INT)')
+  })
+
+  it('erkennt „existiert schon“ am Code und an der Fehlernummer', () => {
+    expect(istBereitsVorhanden(mysqlFehler('ER_DUP_KEYNAME', 1061, 'Duplicate key name'))).toBe(true)
+    expect(istBereitsVorhanden(mysqlFehler('ER_TABLE_EXISTS_ERROR', 1050, 'exists'))).toBe(true)
+    expect(istBereitsVorhanden({ errno: 1826 })).toBe(true)
+    expect(istBereitsVorhanden(mysqlFehler('ER_PARSE_ERROR', 1064, 'syntax'))).toBe(false)
+    expect(istBereitsVorhanden(undefined)).toBe(false)
   })
 })
