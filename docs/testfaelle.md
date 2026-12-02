@@ -73,7 +73,7 @@ Stand: 30.10.2026 · Verantwortlich: QS-Tandem Celine Hager und Sinan Oturucu ·
 | TF-05-05 | Format „Mit Piktogrammen“ | Standard | Muss | API-Schlüssel gesetzt | 1. Format „Mit Piktogrammen“ generieren | Aufgaben zeigen Piktogramme | jetzt | nein |
 | TF-05-06 | KI nicht erreichbar | Fehler (7a) | Muss | Backend gestoppt | 1. Variante generieren | Meldung „Backend nicht erreichbar“ bzw. KI-Fehler; alle Eingaben bleiben erhalten | jetzt | Unit-Test (KiErstellung.spec) |
 | TF-05-07 | Ohne API-Schlüssel | Alternative | Muss | GEMINI_API_KEY leer | 1. Variante generieren | Beispielantwort mit gelbem Hinweis „Kein API-Key – Beispielantwort (Mock)“ | jetzt | Unit-Test (KiErstellung.spec) |
-| TF-05-08 | Varianten speichern | Standard | Muss | Datenbank läuft; Varianten erstellt | 1. Bei einer Variante „Speichern“<br>2. „Alle zur Bibliothek hinzufügen“<br>3. Seite Arbeitsblätter öffnen | Buttons zeigen „✓ Gespeichert“; alle Varianten stehen in der Liste mit Label KI und Status Entwurf | jetzt | Unit-Test (KiErstellung.spec) |
+| TF-05-08 | Varianten speichern | Standard | Muss | Datenbank läuft; Varianten erstellt | 1. Bei einer Variante „Speichern“<br>2. „Alle zur Bibliothek hinzufügen“<br>3. Seite Arbeitsblätter öffnen | Buttons zeigen „✓ Gespeichert“; alle Varianten stehen in der Liste mit Label KI und Status Entwurf | jetzt | Unit-Test (KiErstellung.spec) + E2E (hauptprozess.spec.js) |
 | TF-05-09 | Ähnliche Dokumente im Internet suchen | Alternative (1a) | Kann | – | 1. Suchbegriff eingeben, „Suchen“ | Trefferliste mit Titel und Quelle (derzeit simuliert, echt nach FE-14) | nach FE-14 | teilweise |
 | TF-05-10 | Berufsfeld ohne Lehrplan | Fehler | Muss | – | 1. Berufsfeld „Garten- und Landschaftsbau“ wählen | Hinweis „keine Lehrpläne hinterlegt“; Generieren gesperrt | jetzt | Unit-Test (KiErstellung.spec) |
 
@@ -105,7 +105,7 @@ Stand: 30.10.2026 · Verantwortlich: QS-Tandem Celine Hager und Sinan Oturucu ·
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TF-08-01 | Profile sind pseudonymisiert | Standard | Soll | – | 1. Seite Teilnehmende öffnen | Nur Kennungen wie IW3-4421; keine Namen oder Diagnosen | jetzt | Unit-Test (Seiten.spec) |
 | TF-08-02 | Profil anlegen | Alternative (1a) | Soll | – | 1. „+ Teilnehmer hinzufügen“<br>2. Kennung IW3-9999 eintragen, speichern<br>3. Dieselbe Kennung noch einmal anlegen | Profil erscheint; zweites Anlegen wird mit Meldung abgelehnt | jetzt | Unit-Test (Seiten.spec) |
-| TF-08-03 | Arbeitsblatt zuweisen und erledigen | Standard | Muss | Profil vorhanden | 1. Profil aufklappen, „Arbeitsblatt zuweisen“<br>2. Blatt als „✓ erledigt“ markieren | Fortschritt des Profils steigt; Dashboard zeigt den neuen Stand | jetzt | teilweise |
+| TF-08-03 | Arbeitsblatt zuweisen und erledigen | Standard | Muss | Profil vorhanden | 1. Profil aufklappen, „Arbeitsblatt zuweisen“<br>2. Blatt als „✓ erledigt“ markieren | Fortschritt des Profils steigt; Dashboard zeigt den neuen Stand | jetzt | E2E (hauptprozess.spec.js, QS-03) |
 | TF-08-04 | Daten bleiben erhalten | Standard | Muss | Datenbank läuft | 1. Profil anlegen und Blatt erledigen<br>2. Seite neu laden | Profil und Fortschritt sind noch da | nach BE-02 + FE-12 | nein |
 
 ## UC-09: Benutzereinstellungen anpassen
