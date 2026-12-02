@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CURRENT_USER } from '@/data/users'
+import { formatDatum } from '@/lib/date'
 import type { GespeichertesArbeitsblatt } from '@/lib/api'
 import { worksheetAusGespeichertem } from '@/lib/gespeicherteArbeitsblaetter'
 import { WorksheetCard } from '@/pages/arbeitsblaetter/WorksheetCard'
@@ -67,7 +68,7 @@ function karte(teil: Partial<GespeichertesArbeitsblatt> = {}) {
       onAdapt={() => {}}
     />,
   )
-  return within(screen.getByRole('article', { name: 'Lieferschein prüfen' })).getByText(w.date)
+  return within(screen.getByRole('article', { name: 'Lieferschein prüfen' })).getByText(formatDatum(w.date))
 }
 
 afterEach(() => {
