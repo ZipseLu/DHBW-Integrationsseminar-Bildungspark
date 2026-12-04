@@ -99,7 +99,7 @@ describe('Navigation', () => {
 
   it('"+ Arbeitsblatt erstellen" fuehrt zur KI-Erstellung', () => {
     renderApp()
-    fireEvent.click(screen.getByRole('button', { name: '+ Arbeitsblatt erstellen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Arbeitsblatt erstellen' }))
     expect(screen.getByRole('heading', { level: 1, name: 'KI-Erstellung' })).toBeInTheDocument()
   })
 })

@@ -148,7 +148,7 @@ export function FormatPicker({ selected, onToggle, layout = 'grid' }: FormatPick
             <span className="text-lg w-6 text-center flex-shrink-0" aria-hidden="true">
               {opt.icon}
             </span>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0 break-words">
               <div className="text-xs font-semibold" style={{ color: active ? 'var(--primary-text)' : 'var(--foreground)' }}>
                 {opt.label}
               </div>
@@ -171,7 +171,7 @@ export function FormatPicker({ selected, onToggle, layout = 'grid' }: FormatPick
 /** Umschalter Leichte Sprache / Standardsprache */
 export function SpracheToggle({ value, onChange }: { value: Sprache; onChange: (value: Sprache) => void }) {
   return (
-    <div className="flex gap-2" role="group" aria-label="Sprachformat">
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Sprachformat">
       {SPRACHEN.map((sprache) => (
         <button
           key={sprache}

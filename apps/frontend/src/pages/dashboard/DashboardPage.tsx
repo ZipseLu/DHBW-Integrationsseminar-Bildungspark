@@ -82,7 +82,7 @@ export function DashboardPage({ participants, onNavigate, lernstandAktiv = false
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-4" aria-busy={laedt}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-busy={laedt}>
         <StatCard label="Arbeitsblätter gesamt" value={laedt ? '…' : gesamt} sub={laedt ? 'wird geladen' : `${daten.berufsfelder} Berufsfelder`} accent />
         <StatCard
           label="KI-generiert"
@@ -94,7 +94,7 @@ export function DashboardPage({ participants, onNavigate, lernstandAktiv = false
 
       <section className="rounded-lg p-6" style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)' }} aria-label="Niveaustufen-Verteilung">
         <h2 className="font-display text-lg font-semibold mb-4">Niveaustufen-Verteilung</h2>
-        <div className="flex gap-6">
+        <div className="grid grid-cols-2 gap-4 sm:flex sm:gap-6">
           {LEVELS.map((level) => {
             const count = daten?.proStufe[level] ?? 0
             const pct = gesamt === 0 ? 0 : Math.round((count / gesamt) * 100)
@@ -277,8 +277,12 @@ function LernstandZeile({ zeile: z, ausBackend, letzte }: { zeile: ZeileDaten; a
   const station = activeStation(z.p)
   const zahlen = z.gesamt === null ? `${z.erledigt} AB erledigt` : z.gesamt === 0 ? 'noch keine AB zugeordnet' : `${z.erledigt} von ${z.gesamt} erledigt`
   return (
-    <li className="px-6 py-3 flex items-center gap-4" style={{ borderBottom: letzte ? 'none' : '1px solid var(--border)' }} aria-label={`Lernstand ${z.p.id}`}>
-      <div className="w-40 flex-shrink-0">
+    <li
+      className="px-4 md:px-6 py-3 flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4"
+      style={{ borderBottom: letzte ? 'none' : '1px solid var(--border)' }}
+      aria-label={`Lernstand ${z.p.id}`}
+    >
+      <div className="lg:w-40 flex-shrink-0">
         <div className="text-sm font-mono font-medium">{z.p.id}</div>
         {station && (
           <div className="flex items-center gap-1 mt-0.5">
@@ -295,7 +299,7 @@ function LernstandZeile({ zeile: z, ausBackend, letzte }: { zeile: ZeileDaten; a
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-sm truncate">
+        <div className="text-sm lg:truncate">
           {station ? (
             <>
               {station.berufsbild}
@@ -309,7 +313,7 @@ function LernstandZeile({ zeile: z, ausBackend, letzte }: { zeile: ZeileDaten; a
           <ProgressBar value={z.fortschritt} label={`Fortschritt ${z.p.id}`} />
         </div>
       </div>
-      <div className="w-64 flex-shrink-0 text-right">
+      <div className="lg:w-64 flex-shrink-0 lg:text-right">
         <div className="text-xs font-mono" style={{ color: 'var(--muted-foreground)' }}>
           {zahlen} · {z.fortschritt} %
         </div>

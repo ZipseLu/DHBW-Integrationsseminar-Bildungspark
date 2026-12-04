@@ -103,7 +103,7 @@ export function WebSearchSection({ thema, vorschlag = '', onAnpassen, generierun
       </div>
 
       <div className="p-4 flex flex-col gap-3" style={{ backgroundColor: 'var(--background)' }}>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <input
             type="text"
             aria-label="Suchbegriff für die Internetsuche"
@@ -116,7 +116,7 @@ export function WebSearchSection({ thema, vorschlag = '', onAnpassen, generierun
                 runSearch()
               }
             }}
-            className="flex-1 px-3 py-2 rounded text-sm outline-none"
+            className="flex-1 min-w-[12rem] px-3 py-2 rounded text-sm outline-none"
             style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)', color: 'var(--foreground)' }}
           />
           <select

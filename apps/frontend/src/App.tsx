@@ -5,6 +5,7 @@ import { CURRENT_USER, STAFF_USERS } from '@/data/users'
 import { Fehlergrenze } from '@/components/Fehlergrenze'
 import { Fussleiste } from '@/layout/Fussleiste'
 import { Header } from '@/layout/Header'
+import { MobilMenue } from '@/layout/MobilMenue'
 import { Sidebar } from '@/layout/Sidebar'
 import { fetchEinstellungen, saveEinstellungen } from '@/lib/api'
 import type { KiVorauswahl } from '@/lib/lehrplaene'
@@ -63,6 +64,29 @@ export default function App({ user = CURRENT_USER, onLogout }: Props) {
   // Page or logout that waits for the answer of the "leave page?" dialog
   const [wartendesZiel, setWartendesZiel] = useState<NavItem | 'abmelden' | null>(null)
   const meldeKiStand = useCallback((stand: KiStand) => setKiStand(stand), [])
+
+  // FE-44: sidebar as an overlay menu on narrow screens
+  const [menueOffen, setMenueOffen] = useState(false)
+  const menueKnopf = useRef<HTMLElement | null>(null)
+  const schliesseMenue = useCallback(() => {
+    setMenueOffen(false)
+    // Focus back to ☰, so keyboard users continue where they were
+    menueKnopf.current?.focus()
+  }, [])
+  function oeffneMenue() {
+    menueKnopf.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setMenueOffen(true)
+  }
+  // Growing past the breakpoint (e.g. turning a tablet) closes the overlay
+  useEffect(() => {
+    if (!menueOffen || typeof window.matchMedia !== 'function') return
+    const breit = window.matchMedia('(min-width: 768px)')
+    const pruefen = () => {
+      if (breit.matches) setMenueOffen(false)
+    }
+    breit.addEventListener?.('change', pruefen)
+    return () => breit.removeEventListener?.('change', pruefen)
+  }, [menueOffen])
 
   function wechsle(item: NavItem) {
     setKiVorauswahl(null)
@@ -145,12 +169,37 @@ export default function App({ user = CURRENT_USER, onLogout }: Props) {
       <a href="#inhalt" className="sprunglink">
         Zum Inhalt springen
       </a>
-      <Sidebar user={user} active={activeNav} onNavigate={navigate} compact={settings.sidebarCompact} onLogout={onLogout ? abmelden : undefined} />
+      {/* FE-44: from 768 px the sidebar is always visible; below, ☰ in the header opens it as an overlay */}
+      {!menueOffen && (
+        <div className="hidden md:flex">
+          <Sidebar user={user} active={activeNav} onNavigate={navigate} compact={settings.sidebarCompact} onLogout={onLogout ? abmelden : undefined} />
+        </div>
+      )}
+      {menueOffen && (
+        <MobilMenue onClose={schliesseMenue}>
+          <Sidebar
+            user={user}
+            active={activeNav}
+            onNavigate={(item) => {
+              setMenueOffen(false)
+              navigate(item)
+            }}
+            onLogout={
+              onLogout
+                ? () => {
+                    setMenueOffen(false)
+                    abmelden()
+                  }
+                : undefined
+            }
+          />
+        </MobilMenue>
+      )}
 
       <div ref={inhaltRef} className="flex-1 flex flex-col min-w-0 h-screen" data-testid="inhalt-spalte">
-        <Header title={title} onCreate={() => navigate('ki-erstellung')} />
+        <Header title={title} onCreate={() => navigate('ki-erstellung')} onMenu={oeffneMenue} menueOffen={menueOffen} />
 
-        <main id="inhalt" tabIndex={-1} className="flex-1 p-8 overflow-auto focus:outline-none" data-page={activeNav}>
+        <main id="inhalt" tabIndex={-1} className="flex-1 p-4 md:p-8 overflow-auto focus:outline-none" data-page={activeNav}>
           {/* FE-40: an error in one page shows a message instead of a white screen; the key restarts it per page */}
           <Fehlergrenze key={activeNav} onUebersicht={() => navigate('dashboard')}>
             {activeNav === 'dashboard' && <DashboardPage participants={teilnehmende.participants} onNavigate={navigate} lernstandAktiv={teilnehmende.quelle.art === 'backend'} />}

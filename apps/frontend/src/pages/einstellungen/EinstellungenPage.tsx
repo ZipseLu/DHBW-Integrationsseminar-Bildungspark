@@ -148,7 +148,7 @@ export function EinstellungenPage({ currentUser, settings, onSave }: Props) {
           <AccountSection user={currentUser} />
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           className="px-5 py-2.5 rounded font-medium text-sm hover:opacity-90 transition-opacity whitespace-nowrap flex-shrink-0"

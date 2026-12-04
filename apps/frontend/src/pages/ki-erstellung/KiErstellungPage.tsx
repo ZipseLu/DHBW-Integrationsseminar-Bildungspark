@@ -320,7 +320,7 @@ export function KiErstellungPage({ vorauswahl = null, onStand, vorgaben, benutze
             generierungLaeuft={running}
           />
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className={labelClass} style={{ color: 'var(--muted-foreground)' }}>
                 Niveaustufen <span className="font-normal">(mehrere möglich)</span>
