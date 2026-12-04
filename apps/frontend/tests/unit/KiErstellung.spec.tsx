@@ -111,7 +111,7 @@ describe('KI-Erstellung – Formular', () => {
       'Baustein 3 · Güter auszeichnen und sortieren',
     ])
 
-    fireEvent.change(screen.getByLabelText('Berufsbild'), { target: { value: 'Metalltechnik & Montage' } })
+    fireEvent.change(screen.getByLabelText('Berufsfeld'), { target: { value: 'Metalltechnik & Montage' } })
     expect(within(select).getAllByRole('option')).toHaveLength(3)
   })
 
@@ -121,13 +121,13 @@ describe('KI-Erstellung – Formular', () => {
     openKiErstellung()
 
     // Der Import enthaelt nur Metall – erst dort wird die Quelle sichtbar
-    fireEvent.change(screen.getByLabelText('Berufsbild'), { target: { value: 'Metalltechnik & Montage' } })
+    fireEvent.change(screen.getByLabelText('Berufsfeld'), { target: { value: 'Metalltechnik & Montage' } })
     expect(await screen.findByText(/Quelle: 2 importierte Lernziele/)).toBeInTheDocument()
     const options = within(screen.getByLabelText('Lernziel aus dem Lehrplan')).getAllByRole('option').map((o) => o.textContent)
     expect(options[0]).toBe('Baustein 2 · Teile nach Montageplan heraussuchen')
     expect(options[1]).toMatch(/^Baustein 2 · Ein sehr langer Lernzieltitel.*…$/)
     // Lager hat im Import nichts -> gesperrt, obwohl lokale Beispiele existieren wuerden
-    fireEvent.change(screen.getByLabelText('Berufsbild'), { target: { value: 'Lagerlogistik, Handel & Versand' } })
+    fireEvent.change(screen.getByLabelText('Berufsfeld'), { target: { value: 'Lagerlogistik, Handel & Versand' } })
     expect(screen.getByRole('button', { name: /Generieren nicht möglich/ })).toBeDisabled()
   })
 
@@ -164,7 +164,7 @@ describe('KI-Erstellung – Formular', () => {
 
   it('sperrt das Generieren fuer Berufsfelder ohne Lehrplan', () => {
     openKiErstellung()
-    fireEvent.change(screen.getByLabelText('Berufsbild'), { target: { value: 'Garten- und Landschaftsbau' } })
+    fireEvent.change(screen.getByLabelText('Berufsfeld'), { target: { value: 'Garten- und Landschaftsbau' } })
 
     expect(screen.getByRole('note')).toHaveTextContent('noch keine Lehrpläne hinterlegt')
     expect(screen.getByRole('button', { name: /Generieren nicht möglich/ })).toBeDisabled()

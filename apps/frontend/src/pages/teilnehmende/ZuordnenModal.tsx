@@ -178,7 +178,7 @@ export function ZuordnenModal({ participant, zugeordnet, onZuordnen, onClose, on
                   <span>Stufe {b.stufe}</span>
                   <span>·</span>
                   <span>{formatOption(b.format)?.label ?? b.format}</span>
-                  {b.baustein !== null && <span>· BS {b.baustein}</span>}
+                  {b.baustein !== null && <span>· Baustein {b.baustein}</span>}
                   <span>· {b.status === 'freigegeben' ? 'freigegeben' : 'Entwurf'}</span>
                   {schon && <span>· schon zugeordnet</span>}
                 </div>

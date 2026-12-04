@@ -106,9 +106,9 @@ export function EinstellungenPage({ currentUser, settings, onSave }: Props) {
           </SectionCard>
 
           <SectionCard title="Teilnehmende" desc="Vorgaben beim Anlegen neuer Teilnehmerprofile.">
-            <SettingRow label="Standard-Berufsbild" desc="Wird für den ersten Bereich im Lernweg vorgeschlagen">
+            <SettingRow label="Standard-Berufsfeld" desc="Wird für den ersten Bereich im Lernweg vorgeschlagen">
               <select
-                aria-label="Standard-Berufsbild"
+                aria-label="Standard-Berufsfeld"
                 value={draft.defaultBerufsbild}
                 onChange={(e) => set('defaultBerufsbild', e.target.value)}
                 className="px-3 py-1.5 rounded text-sm outline-none"
@@ -181,7 +181,7 @@ export function EinstellungenPage({ currentUser, settings, onSave }: Props) {
       {zuruecksetzenFragen && (
         <div role="alertdialog" aria-label="Einstellungen zurücksetzen" className="rounded-lg p-4 flex flex-col gap-3" style={{ border: '1px solid var(--border)', backgroundColor: 'var(--card)' }}>
           <p className="text-sm">
-            Alle Einstellungen auf die Vorgaben des Bildungsparks zurücksetzen? Farben, Schriftgröße, Vorgaben für die KI-Erstellung und das Standard-Berufsbild
+            Alle Einstellungen auf die Vorgaben des Bildungsparks zurücksetzen? Farben, Schriftgröße, Vorgaben für die KI-Erstellung und das Standard-Berufsfeld
             gehen dabei verloren.
           </p>
           <div className="flex gap-2">

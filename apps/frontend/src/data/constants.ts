@@ -92,7 +92,8 @@ export const BERUFSBILDER: readonly string[] = [
   BERUFSBILD_PFLEGE,
 ]
 
-export const ALLE_BERUFSBILDER = 'Alle Berufsbilder'
+// PM-02 / FE-46: the UI uses "Berufsfeld" throughout (identifiers keep their old names)
+export const ALLE_BERUFSBILDER = 'Alle Berufsfelder'
 
 export const HISTORY_ACTION_STYLES: Record<HistoryAction, { bg: string; text: string; icon: string }> = {
   erstellt: { bg: '#D4EDDA', text: '#1A5C32', icon: '✦' },

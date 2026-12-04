@@ -311,6 +311,39 @@ describe('Lernstand einheitlich (FE-30)', () => {
     expect(screen.getByText('0 von 1 ohne offenes Arbeitsblatt · anonymisiert nach § 60 SGB IX')).toBeInTheDocument()
   })
 
+  it('FE-46: rechnet Zahl und Prozent auf der Übersicht aus derselben Quelle', async () => {
+    const station = { berufsfeld: LAGER, stufe: 'A' as const, format: 'text' as const, status: 'aktiv' as const, startDatum: '2026-10-01', endDatum: null }
+    function Uebersicht() {
+      const teilnehmende = useTeilnehmende(true)
+      return <DashboardPage participants={teilnehmende.participants} onNavigate={() => {}} lernstandAktiv={teilnehmende.quelle.art === 'backend'} />
+    }
+
+    // Nothing assigned and nothing done: no percentage at all (stored 100 % is ignored)
+    backend([], { person: { ...TN, stationen: [{ ...station, fortschritt: 100, blaetterErledigt: 0 }] } })
+    const { unmount } = render(<Uebersicht />)
+    await screen.findByText('kein Blatt offen – neues zuweisen')
+    let zeile = screen.getByRole('listitem', { name: 'Lernstand IW3-4421' })
+    expect(zeile).toHaveTextContent('noch keine AB zugeordnet')
+    expect(zeile).not.toHaveTextContent('%')
+    unmount()
+
+    // Worksheets done before assignments existed: count and percentage of the station, like on the card
+    backend([], { person: { ...TN, stationen: [{ ...station, fortschritt: 100, blaetterErledigt: 5 }] } })
+    render(<Uebersicht />)
+    await screen.findByText('kein Blatt offen – neues zuweisen')
+    zeile = screen.getByRole('listitem', { name: 'Lernstand IW3-4421' })
+    expect(zeile).toHaveTextContent('5 AB erledigt · 100 %')
+    expect(zeile).not.toHaveTextContent('noch keine AB zugeordnet')
+  })
+
+  it('FE-46: schreibt „0 von 0“ nicht auf die Karte', async () => {
+    backend([])
+    render(<Seite />)
+    await screen.findByText(/Noch keine Arbeitsblätter zugeordnet/)
+    const karte = screen.getByRole('article', { name: 'Teilnehmer IW3-4421' })
+    expect(within(karte).queryByText(/0 von 0/)).not.toBeInTheDocument()
+  })
+
   it('weist auf der Übersicht auf Personen ohne offenes Blatt hin', async () => {
     backend([zuordnung('z1', LKW, 'erledigt')])
     function Uebersicht() {

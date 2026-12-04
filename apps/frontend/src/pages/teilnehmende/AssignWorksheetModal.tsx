@@ -49,7 +49,7 @@ export function AssignWorksheetModal({ participant, onAssign, onClose }: Props) 
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium">{w.title}</div>
                 <div className="text-xs font-mono mt-0.5 flex items-center gap-2 flex-wrap" style={{ color: 'var(--muted-foreground)' }}>
-                  <span>BS {w.baustein}</span>
+                  <span>Baustein {w.baustein}</span>
                   <span>·</span>
                   <span>{w.ausbildungsbaustein}</span>
                   <span>

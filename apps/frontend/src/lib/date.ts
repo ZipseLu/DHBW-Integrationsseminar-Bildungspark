@@ -24,3 +24,17 @@ export function todayIso(date: Date = new Date()): string {
   const day = String(date.getDate()).padStart(2, '0')
   return `${date.getFullYear()}-${month}-${day}`
 }
+
+/**
+ * FE-46: dates shown in German format (29.11.2026). Accepts YYYY-MM-DD or a full ISO timestamp;
+ * anything else (e.g. a placeholder like "–") is returned unchanged.
+ */
+export function formatDatum(wert: string | null | undefined): string {
+  if (!wert) return ''
+  const tag = /^(\d{4})-(\d{2})-(\d{2})$/.exec(wert)
+  if (tag) return `${tag[3]}.${tag[2]}.${tag[1]}`
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(wert)) return wert
+  const datum = new Date(wert)
+  if (Number.isNaN(datum.getTime())) return wert
+  return datum.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}

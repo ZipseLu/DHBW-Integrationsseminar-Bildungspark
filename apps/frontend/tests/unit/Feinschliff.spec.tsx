@@ -38,7 +38,7 @@ describe('Feinschliff (FE-32)', () => {
 
   it('beschriftet Felder in normaler Schreibweise', () => {
     openPage('KI-Erstellung')
-    expect(screen.getByLabelText('Berufsbild')).toBeInTheDocument()
+    expect(screen.getByLabelText('Berufsfeld')).toBeInTheDocument()
     expect(screen.getByLabelText('Lernziel aus dem Lehrplan')).toBeInTheDocument()
     expect(screen.queryByText('BERUFSBILD')).not.toBeInTheDocument()
   })
