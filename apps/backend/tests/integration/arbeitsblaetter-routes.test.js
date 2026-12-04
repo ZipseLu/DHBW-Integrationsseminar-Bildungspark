@@ -57,6 +57,16 @@ describe.skipIf(!hasDb)('Arbeitsblatt-Verwaltung (MySQL)', () => {
       const rows = await query('SELECT name FROM schema_migrations ORDER BY name')
       expect(rows.map((r) => r.name)).toContain('001_arbeitsblaetter.sql')
     })
+
+    it('BE-20: läuft weiter, wenn eine Spalte schon da ist, die Migration aber nicht eingetragen wurde', async () => {
+      // The situation from 30.11.: geaendert_von exists, 006 is missing in schema_migrations
+      await query("DELETE FROM schema_migrations WHERE name = '006_geaendert_von.sql'")
+      const { applied, uebersprungeneSchritte } = await runMigrations()
+      expect(applied).toEqual(['006_geaendert_von.sql'])
+      expect(uebersprungeneSchritte).toEqual([expect.stringMatching(/^006_geaendert_von\.sql: ALTER TABLE `arbeitsblaetter` ADD COLUMN `geaendert_von`/)])
+      const rows = await query("SELECT name FROM schema_migrations WHERE name = '006_geaendert_von.sql'")
+      expect(rows).toHaveLength(1)
+    })
   })
 
   describe('POST /api/arbeitsblaetter', () => {
